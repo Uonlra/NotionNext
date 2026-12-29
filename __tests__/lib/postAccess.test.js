@@ -5,6 +5,7 @@ import { getOrSetDataWithCache } from '@/lib/cache/cache_manager'
 import { fetchNotionPageBlocks } from '@/lib/db/notion/getPostBlocks'
 import { fetchPageFromNotion } from '@/lib/db/notion/getNotionPost'
 import { processPostData } from '@/lib/utils/post'
+import { getPageContentText } from '@/lib/db/notion/getPageContentText'
 import { adapterNotionBlockMap } from '@/lib/utils/notion.util'
 import {
   redactProtectedBlocks,
@@ -105,6 +106,8 @@ it.each([undefined, 'wrong password'])(
     const props = await resolvePostProps({ ...options, password })
     expect(props.post.password).toBe('protected')
     expect(props.post.blockMap).toBeUndefined()
+    expect(props.post.wordCount).toBeUndefined()
+    expect(props.post.readTime).toBeUndefined()
     expect(JSON.stringify(props)).not.toContain(digest)
     expect(JSON.stringify(props)).not.toContain(marker)
     expect(fetchNotionPageBlocks).not.toHaveBeenCalled()
@@ -116,6 +119,20 @@ it('returns the body only after server verification, without the Notion password
   expect(JSON.stringify(props.post)).toContain(marker)
   expect(JSON.stringify(props)).not.toContain(secret)
   expect(JSON.stringify(props)).not.toContain(digest)
+})
+
+it('computes reading stats only for the unlocked view and keeps its text out of the index', async () => {
+  const blocks = body()
+  blocks.block[textId].value.properties.title = [['读'.repeat(850)]]
+  fetchNotionPageBlocks.mockResolvedValueOnce(blocks)
+
+  const { post } = await resolvePostProps({ ...options, password: secret })
+  expect(post.wordCount).toBe(850)
+  expect(post.readTime).toBe(3)
+  expect(post.password).toBe('protected')
+  expect(getPageContentText({ ...post, content: [textId] }, blocks)).toBe('')
+  expect(post.aiSummary).toBeUndefined()
+  expect(post.originalityProof).toBeUndefined()
 })
 
 it.each([id, id.replace(/-/g, ''), `other/${id.replace(/-/g, '')}`])(
