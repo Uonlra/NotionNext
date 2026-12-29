@@ -1,56 +1,67 @@
-import { ArrowSmallUp } from '@/components/HeroIcons'
-import { useEffect, useState } from 'react'
+import { useGlobal } from '@/lib/global'
+import { useEffect, useRef } from 'react'
 
-/**
- * 回顶按钮
- * @returns
- */
-export default function ReadingProgress() {
-  const [scrollPercentage, setScrollPercentage] = useState(0)
-
-  function handleScroll() {
-    const scrollHeight = document.documentElement.scrollHeight
-    const clientHeight = document.documentElement.clientHeight
-    const scrollY = window.scrollY || window.pageYOffset
-
-    const percent = Math.floor((scrollY / (scrollHeight - clientHeight - 20)) * 100)
-    setScrollPercentage(percent)
-  }
-
-  // 监听滚动事件
+/** Keep the indicator out of layout and avoid rendering React on every scroll. */
+export default function ReadingProgress({ showTop }) {
+  const { locale } = useGlobal()
+  const bar = useRef(null)
+  const back = useRef(null)
   useEffect(() => {
-    let requestId
-
-    function updateScrollPercentage() {
-      handleScroll()
-      requestId = null
+    const article = document.querySelector('#article-wrapper #notion-article')
+    const indicator = bar.current
+    let frame = null
+    function update() {
+      frame = null
+      const end = article
+        ? article.getBoundingClientRect().bottom + window.scrollY
+        : document.documentElement.scrollHeight
+      const distance = end - window.innerHeight
+      const fraction =
+        distance > 0 ? Math.min(1, Math.max(0, window.scrollY / distance)) : 0
+      if (back.current)
+        back.current.hidden = window.scrollY < window.innerHeight / 2
+      indicator.style.transform = `scaleX(${fraction})`
     }
-
-    function handleAnimationFrame() {
-      if (requestId) {
-        return
-      }
-      requestId = requestAnimationFrame(updateScrollPercentage)
+    function schedule() {
+      if (frame === null) frame = requestAnimationFrame(update)
     }
-
-    window.addEventListener('scroll', handleAnimationFrame, { passive: true })
+    update()
+    const resize =
+      typeof ResizeObserver === 'function' ? new ResizeObserver(schedule) : null
+    resize?.observe(article || document.body)
+    window.addEventListener('scroll', schedule, { passive: true })
+    window.addEventListener('resize', schedule)
     return () => {
-      window.removeEventListener('scroll', handleAnimationFrame)
-      if (requestId) {
-        cancelAnimationFrame(requestId)
-      }
+      resize?.disconnect()
+      window.removeEventListener('scroll', schedule)
+      window.removeEventListener('resize', schedule)
+      if (frame !== null) cancelAnimationFrame(frame)
     }
   }, [])
 
-  return (<div
-        title={'阅读进度'}
-        onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
-        className={`${scrollPercentage > 0 ? 'w-10 h-10 ' : 'w-0 h-0 opacity-0'} group cursor-pointer  hover:bg-black hover:bg-opacity-10 rounded-full flex justify-center items-center duration-200 transition-all`}
-    >
-        <ArrowSmallUp className={'w-5 h-5 hidden group-hover:block'} />
-        <div className='group-hover:hidden text-xs flex justify-center items-center rounded-full w-6 h-6 bg-black text-white'>
-            {scrollPercentage < 100 ? scrollPercentage : <ArrowSmallUp className={'w-5 h-5 fill-white'} />}
-        </div>
-    </div>
+  return (
+    <>
+      <div ref={bar} className='heo-progress' aria-hidden='true' />
+      {showTop && (
+        <button
+          type='button'
+          hidden
+          ref={back}
+          aria-label={locale.POST.TOP}
+          className='heo-tool heo-back'
+          onClick={() =>
+            window.scrollTo({
+              top: 0,
+              behavior: window.matchMedia('(prefers-reduced-motion: reduce)')
+                .matches
+                ? 'auto'
+                : 'smooth'
+            })
+          }
+        >
+          <i aria-hidden='true' className='fas fa-arrow-up' />
+        </button>
+      )}
+    </>
   )
 }

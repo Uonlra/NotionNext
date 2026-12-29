@@ -1,47 +1,52 @@
 import { useEffect, useId, useRef, useState } from 'react'
 
-/**
- * 一个swipe组件
- * 垂直方向，定时滚动
- * @param {*} param0
- * @returns
- */
-export function Swipe({ items, interval = 3000 }) {
+/** 通知切换时暂停交互中的计时器，避免焦点移到不可见内容。 */
+export function Swipe({ items, interval = 3000, paused = false }) {
   const [activeIndex, setActiveIndex] = useState(0)
   const [expandedNotice, setExpandedNotice] = useState(null)
   const dialogRef = useRef(null)
   const dialogTitleId = useId()
+  const [focused, setFocused] = useState(false)
+  const [hovered, setHovered] = useState(false)
   const currentIndex = activeIndex % items.length
 
   useEffect(() => {
-    if (items.length < 2 || expandedNotice) return
+    if (items.length < 2 || expandedNotice || paused || hovered || focused)
+      return
     const timer = setInterval(() => {
       // 函数式 setState，避免把 activeIndex 放进依赖数组导致每秒重建 interval
       setActiveIndex(prev => (prev + 1) % items.length)
     }, interval)
     return () => clearInterval(timer)
-  }, [items.length, interval, expandedNotice])
+  }, [items.length, interval, expandedNotice, paused, hovered, focused])
 
   return (
-    <div className='h-full relative w-full overflow-hidden'>
+    <div
+      className='h-full relative w-full overflow-hidden'
+      onMouseEnter={() => setHovered(true)}
+      onMouseLeave={() => setHovered(false)}
+      onFocus={() => setFocused(true)}
+      onBlur={() => setFocused(false)}
+    >
       {items.map((item, index) => {
         const active = index === currentIndex
-        const className = `whitespace-nowrap absolute top-0 bottom-0 w-full h-full flex justify-center items-center transform transition-transform duration-500 ${
-          active
-            ? 'translate-y-0 slide-in'
-            : 'translate-y-full slide-out pointer-events-none'
+        const url = typeof item.url === 'string' ? item.url.trim() : ''
+        const href = /^[^@\s/:]+@[^@\s/:]+$/.test(url) ? 'mailto:' + url : url
+        const isLink = /^(?:https?:\/\/|mailto:|tel:|\/|#|\.\.?\/)/i.test(href)
+        const className = `absolute inset-0 w-full h-full flex justify-center items-center transition-opacity duration-300 ${
+          active ? 'opacity-100' : 'opacity-0 pointer-events-none'
         }`
         const title = (
-          <span className='block w-full min-w-0 truncate text-center md:w-auto md:min-w-max md:overflow-visible'>
+          <span className='block w-full min-w-0 truncate text-center '>
             {item.title}
           </span>
         )
 
-        return item.url ? (
+        return isLink ? (
           <a
             key={index}
-            href={item.url}
-            target='_blank'
+            href={href}
+            target={/^https?:/i.test(href) ? '_blank' : undefined}
             rel='noopener noreferrer'
             tabIndex={active ? 0 : -1}
             aria-hidden={!active}
@@ -86,38 +91,6 @@ export function Swipe({ items, interval = 3000 }) {
           {expandedNotice?.title}
         </p>
       </dialog>
-
-      <style jsx>{`
-        .slide-in {
-          animation-name: slide-in;
-          animation-duration: 0.5s;
-          animation-fill-mode: forwards;
-        }
-
-        .slide-out {
-          animation-name: slide-out;
-          animation-duration: 0.5s;
-          animation-fill-mode: forwards;
-        }
-
-        @keyframes slide-in {
-          from {
-            transform: translateY(100%);
-          }
-          to {
-            transform: translateY(0);
-          }
-        }
-
-        @keyframes slide-out {
-          from {
-            transform: translateY(0);
-          }
-          to {
-            transform: translateY(-100%);
-          }
-        }
-      `}</style>
     </div>
   )
 }

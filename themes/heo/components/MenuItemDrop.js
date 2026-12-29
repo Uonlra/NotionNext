@@ -1,60 +1,98 @@
 import SmartLink from '@/components/SmartLink'
-import { useState } from 'react'
+import { useRouter } from 'next/router'
+import { useId, useRef, useState } from 'react'
 
-export const MenuItemDrop = ({ link }) => {
-  const [show, changeShow] = useState(false)
-  const hasSubMenu = link?.subMenus?.length > 0
-
-  if (!link || !link.show) {
-    return null
+export function MenuItemDrop({ link }) {
+  const { asPath } = useRouter()
+  const [open, setOpen] = useState(false)
+  const [hovered, setHovered] = useState(false)
+  const expanded = hovered || open
+  const trigger = useRef(null)
+  const id = useId()
+  if (!link?.show) return null
+  const label = (
+    <>
+      {link.icon && <i className={link.icon} aria-hidden='true' />}
+      {link.name}
+    </>
+  )
+  const current = href =>
+    asPath?.split(/[?#]/)[0] === href ? 'page' : undefined
+  if (!link.subMenus?.length) {
+    return (
+      <SmartLink
+        className='heo-menu-item'
+        target={link.target}
+        href={link.href}
+        aria-current={current(link.href)}
+      >
+        {label}
+      </SmartLink>
+    )
   }
 
   return (
     <div
-      onMouseOver={() => changeShow(true)}
-      onMouseOut={() => changeShow(false)}>
-      {/* 不含子菜单 */}
-      {!hasSubMenu && (
-        <SmartLink
-          target={link?.target}
-          href={link?.href}
-          className=' hover:bg-black hover:bg-opacity-10 rounded-2xl flex justify-center items-center px-3 py-1 no-underline tracking-widest'>
-          {link?.icon && <i className={link?.icon} />} {link?.name}
-        </SmartLink>
-      )}
-      {/* 含子菜单的按钮 */}
-      {hasSubMenu && (
-        <>
-          <div className='cursor-pointer hover:bg-black hover:bg-opacity-10 rounded-2xl flex justify-center items-center px-3 py-1 no-underline tracking-widest relative'>
-            {link?.icon && <i className={link?.icon} />} {link?.name}
-            {/* 主菜单下方的安全区域 */}
-            {show && (
-              <div className='absolute w-full h-4 -bottom-4 left-0 bg-transparent z-30'></div>
-            )}
-          </div>
-        </>
-      )}
-      {/* 子菜单 */}
-      {hasSubMenu && (
-        <ul
-          style={{ backdropFilter: 'blur(3px)' }}
-          className={`${show ? 'visible opacity-100 top-14 pointer-events-auto' : 'invisible opacity-0 top-20 pointer-events-none'} drop-shadow-md overflow-hidden rounded-xl bg-[var(--heo-color-card)] dark:bg-[var(--heo-color-card-dark)] transition-all duration-300 z-20 absolute`}>
-          {link.subMenus.map((sLink, index) => {
-            return (
-              <li
-                key={index}
-                className='cursor-pointer hover:bg-[var(--heo-color-primary)] dark:hover:bg-[var(--heo-color-accent)] hover:text-[var(--heo-color-primary-text)] text-gray-900 dark:text-gray-100  tracking-widest transition-all duration-200 py-1 pr-6 pl-3'>
-                <SmartLink href={sLink.href} target={link?.target}>
-                  <span className='text-sm text-nowrap font-extralight'>
-                    {link?.icon && <i className={sLink?.icon}> &nbsp; </i>}
-                    {sLink.title}
-                  </span>
-                </SmartLink>
-              </li>
-            )
-          })}
-        </ul>
-      )}
+      className='relative'
+      onPointerEnter={e => {
+        if (e.pointerType === 'mouse') setHovered(true)
+      }}
+      onPointerLeave={e => {
+        setHovered(false)
+        if (
+          !e.currentTarget.contains(document.activeElement) ||
+          document.activeElement === trigger.current
+        )
+          setOpen(false)
+      }}
+      onBlur={e => {
+        if (!e.currentTarget.contains(e.relatedTarget)) setOpen(false)
+      }}
+      onKeyDown={e => {
+        if (e.key === 'Escape') {
+          setHovered(false)
+          setOpen(false)
+          trigger.current?.focus()
+        }
+      }}
+    >
+      <button
+        type='button'
+        className='heo-menu-item'
+        ref={trigger}
+        aria-expanded={expanded}
+        aria-controls={id}
+        onClick={() => {
+          setHovered(false)
+          setOpen(!open)
+        }}
+      >
+        {label}
+        <i className='fas fa-angle-down' aria-hidden='true' />
+      </button>
+      <ul
+        id={id}
+        hidden={!expanded}
+        className='absolute left-1/2 -translate-x-1/2 top-full z-40 min-w-full p-2 rounded-xl shadow-lg border border-[var(--heo-line)] bg-[var(--heo-surface)]'
+      >
+        {link.subMenus.map(item => (
+          <li key={item.id || item.href}>
+            <SmartLink
+              href={item.href}
+              target={item.target || link.target}
+              aria-current={current(item.href)}
+              onClick={() => {
+                setHovered(false)
+                setOpen(false)
+              }}
+              className='heo-menu-item whitespace-nowrap w-full'
+            >
+              {item.icon && <i className={item.icon} aria-hidden='true' />}
+              {item.title || item.name}
+            </SmartLink>
+          </li>
+        ))}
+      </ul>
     </div>
   )
 }

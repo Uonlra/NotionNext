@@ -1,68 +1,49 @@
-import { useGlobal } from '@/lib/global'
 import SmartLink from '@/components/SmartLink'
-import { useEffect, useRef } from 'react'
-import Card from './Card'
+import { useGlobal } from '@/lib/global'
 import SearchInput from './SearchInput'
-import TagItemMini from './TagItemMini'
+import TagGroups from './TagGroups'
 
-/**
- * 搜索页面的导航
- * @param {*} props
- * @returns
- */
-export default function SearchNav(props) {
-  const { tagOptions, categoryOptions } = props
-  const cRef = useRef(null)
+export default function SearchNav({
+  currentSearch,
+  staticSearch,
+  tagOptions,
+  categoryOptions
+}) {
   const { locale } = useGlobal()
-  useEffect(() => {
-    // 自动聚焦到搜索框
-    cRef?.current?.focus()
-  }, [])
-
-  return <>
-    <div className="my-6 px-2">
-        <SearchInput cRef={cRef} {...props} />
-        {/* 分类 */}
-        <Card className="w-full mt-4 bg-[var(--heo-color-card)] dark:bg-[var(--heo-color-bg-dark)]">
-            <div className="dark:text-gray-200 mb-5 mx-3 text-3xl">
-                {locale.COMMON.CATEGORY}:
-            </div>
-            <div id="category-list" className="duration-200 flex flex-wrap mx-8">
-                {categoryOptions?.map(category => {
-                  return (
-                      <SmartLink
-                          key={category.name}
-                          href={`/category/${category.name}`}
-                          passHref
-                          legacyBehavior>
-                          <div
-                              className={
-                                  ' duration-300 dark:hover:text-white dark:text-gray-200 rounded-2xl px-3 cursor-pointer py-1 hover:bg-[var(--heo-color-primary)] dark:hover:bg-[var(--heo-color-accent)] hover:text-[var(--heo-color-primary-text)]'
-                              }
-                          >
-                              <i className="mr-4 fas fa-folder" />
-                              {category.name}({category.count})
-                          </div>
-                      </SmartLink>
-                  )
-                })}
-            </div>
-        </Card>
-        {/* 标签 */}
-        <Card className="w-full mt-4 bg-[var(--heo-color-card)] dark:bg-[var(--heo-color-bg-dark)]">
-            <div className="dark:text-gray-200 mb-5 ml-4 text-3xl">
-                {locale.COMMON.TAGS}:
-            </div>
-            <div id="tags-list" className="duration-200 flex flex-wrap ml-8">
-                {tagOptions?.map(tag => {
-                  return (
-                        <div key={tag.name} className="p-2">
-                            <TagItemMini key={tag.name} tag={tag} />
-                        </div>
-                  )
-                })}
-            </div>
-        </Card>
-    </div>
-</>
+  return (
+    <>
+      <SearchInput currentSearch={currentSearch} staticSearch={staticSearch} />
+      {!currentSearch && (
+        <>
+          {categoryOptions?.length > 0 && (
+            <section>
+              <h2 className='mb-4 text-xl font-semibold'>
+                {locale.COMMON.CATEGORY}
+              </h2>
+              <ul className='heo-topics'>
+                {categoryOptions.map(category => (
+                  <li key={category.name}>
+                    <SmartLink
+                      href={`/category/${encodeURIComponent(category.name)}`}
+                    >
+                      {category.name}
+                      <span>{category.count}</span>
+                    </SmartLink>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
+          {tagOptions?.length > 0 && (
+            <section className='mt-8'>
+              <h2 className='mb-4 text-xl font-semibold'>
+                {locale.COMMON.TAGS}
+              </h2>
+              <TagGroups tags={tagOptions} />
+            </section>
+          )}
+        </>
+      )}
+    </>
+  )
 }

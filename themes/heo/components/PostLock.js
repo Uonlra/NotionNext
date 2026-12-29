@@ -9,7 +9,7 @@ import { useEffect, useRef, useState } from 'react'
  * @returns
  */
 export const PostLock = props => {
-  const { validPassword } = props
+  const { validPassword, unlocking } = props
   const { locale } = useGlobal()
   const [showError, setShowError] = useState(false)
   const passwordInputRef = useRef(null)
@@ -34,30 +34,37 @@ export const PostLock = props => {
   return (
     <div
       id='container'
-      className='w-full flex justify-center items-center h-96 '>
+      className='w-full flex justify-center items-center h-96 '
+    >
       <div className='text-center space-y-3'>
-        <div className='font-bold dark:text-gray-300 text-black'>
+        <label htmlFor='password' className='block font-bold'>
           {locale.COMMON.ARTICLE_LOCK_TIPS}
-        </div>
-        <div className='flex mx-4'>
+        </label>
+        <form
+          className='flex mx-4'
+          onSubmit={event => {
+            event.preventDefault()
+            void submitPassword()
+          }}
+        >
           <input
             id='password'
             type='password'
-            onKeyDown={e => {
-              if (e.key === 'Enter') {
-                submitPassword()
-              }
-            }}
+            autoComplete='current-password'
             ref={passwordInputRef} // 绑定ref到passwordInputRef变量
-            className='outline-none flex-1 min-w-0 text-sm pl-5 rounded-l transition focus:shadow-lg  font-light leading-10 bg-gray-100 dark:bg-gray-500'></input>
-          <div
-            onClick={() => { void submitPassword() }}
-            className='flex items-center justify-center whitespace-nowrap cursor-pointer px-4 leading-10 bg-[var(--heo-color-primary)] hover:bg-[var(--heo-color-primary-hover)] text-[var(--heo-color-primary-text)] rounded-r duration-300 select-none'>
+            className='outline-none flex-1 min-w-0 text-sm pl-5 rounded-l transition focus:shadow-lg  font-light leading-10 bg-[var(--heo-subtle)] text-[var(--heo-color-text)]'
+          ></input>
+          <button
+            type='submit'
+            disabled={unlocking}
+            aria-busy={unlocking}
+            className='flex items-center justify-center whitespace-nowrap cursor-pointer px-4 leading-10 bg-[var(--heo-action)] text-[var(--heo-color-primary-text)] rounded-r duration-300 select-none'
+          >
             <i className={'duration-200 cursor-pointer fas fa-key'} />
             <span className='ml-1'>{locale.COMMON.SUBMIT}</span>
-          </div>
-        </div>
-        <div id='tips'>
+          </button>
+        </form>
+        <div id='tips' role='alert'>
           {showError && (
             <div className='text-red-500 animate__shakeX animate__animated'>
               {locale.COMMON.PASSWORD_ERROR}

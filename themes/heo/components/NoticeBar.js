@@ -1,4 +1,4 @@
-import { ArrowRightCircle } from '@/components/HeroIcons'
+import { useEffect, useState } from 'react'
 import { siteConfig } from '@/lib/config'
 import { useGlobal } from '@/lib/global'
 import CONFIG from '../config'
@@ -8,6 +8,15 @@ import Swipe from './Swipe'
  * 通知横幅
  */
 export function NoticeBar() {
+  const [paused, setPaused] = useState(false)
+  useEffect(() => {
+    const preference = window.matchMedia?.('(prefers-reduced-motion: reduce)')
+    if (!preference) return
+    const update = () => setPaused(preference.matches)
+    update()
+    preference.addEventListener?.('change', update)
+    return () => preference.removeEventListener?.('change', update)
+  }, [])
   let notices = siteConfig('HEO_NOTICE_BAR', null, CONFIG)
   const noticeInterval = siteConfig('HEO_NOTICE_BAR_INTERVAL', 3000, CONFIG)
   const configuredInterval =
@@ -22,22 +31,41 @@ export function NoticeBar() {
       : 3000
   const { locale } = useGlobal()
   if (typeof notices === 'string') {
-    notices = JSON.parse(notices)
+    try {
+      notices = JSON.parse(notices)
+    } catch {
+      return null
+    }
   }
-  if (!notices || notices?.length === 0) {
-    return <></>
-  }
+  if (!Array.isArray(notices)) return null
+  notices = notices.filter(
+    item => typeof item?.title === 'string' && item.title.trim()
+  )
+  if (!notices.length) return null
 
   return (
-    <div className='max-w-[86rem] w-full mx-auto flex h-12 mb-4 px-5 font-bold'>
-      <div className='animate__animated animate__fadeIn animate__fast group cursor-pointer bg-[var(--heo-color-card)] dark:bg-[var(--heo-color-card-dark)] dark:text-white hover:border-[var(--heo-color-border)] dark:hover:border-[var(--heo-color-border-dark)] border dark:border-gray-700  duration-200 hover:shadow-md transition-all rounded-xl min-w-0 w-full h-full flex items-center justify-between px-5'>
-        <span className='shrink-0 whitespace-nowrap'>{locale.COMMON.NOW}</span>
-        <div className='min-w-0 flex-1 mx-2 md:mx-0 h-full hover:text-[var(--heo-color-primary)] dark:hover:text-[var(--heo-color-accent)] flex justify-center items-center'>
-          <Swipe items={notices} interval={interval} />
+    <div className='heo-shell'>
+      <div className='flex items-center min-w-0 gap-2 px-2 -mt-1 mb-3 text-sm text-[var(--heo-muted)]'>
+        <span className='font-medium shrink-0 text-[var(--heo-ink-accent)]'>
+          <i className='fas fa-bullhorn mr-2' aria-hidden='true' />
+          {locale.COMMON.NOW}
+        </span>
+        <div className='min-w-0 flex-1 h-9'>
+          <Swipe items={notices} interval={interval} paused={paused} />
         </div>
-        <div className='shrink-0' aria-hidden='true'>
-          <ArrowRightCircle className={'w-5 h-5'} />
-        </div>
+        {notices.length > 1 && (
+          <button
+            type='button'
+            onClick={() => setPaused(value => !value)}
+            aria-label={paused ? '继续轮播通知' : '暂停轮播通知'}
+            className='shrink-0 h-9 w-9 rounded-full hover:bg-[var(--heo-subtle)]'
+          >
+            <i
+              className={paused ? 'fas fa-play' : 'fas fa-pause'}
+              aria-hidden='true'
+            />
+          </button>
+        )}
       </div>
     </div>
   )

@@ -1,5 +1,6 @@
 import { siteConfig } from '@/lib/config'
 import { useGlobal } from '@/lib/global'
+import { searchTerm } from '@/lib/utils/postSearch'
 import { getPwaConfig } from '@/lib/pwa'
 import { createSiteUrl, normalizeSiteUrl } from '@/lib/sitemap-utils'
 import { isHttpLink, loadExternalResource } from '@/lib/utils'
@@ -66,8 +67,8 @@ const SEO = props => {
   }
   const TITLE = siteConfig('TITLE')
   const title = meta?.title || TITLE
-  const description = meta?.description || `${siteInfo?.description}`
-  const type = meta?.type === 'Post' ? 'article' : meta?.type || 'website'
+  const description = meta?.description || siteInfo?.description || title
+  const type = meta?.type === 'Post' ? 'article' : 'website'
   const ENABLE_RSS = siteConfig('ENABLE_RSS')
   // 订阅文件的绝对地址，与 lib/utils/rss.js 的静态输出路径保持一致
   const rssSubPath = String(SUB_PATH || '')
@@ -77,13 +78,11 @@ const SEO = props => {
     rssSubPath ? `${LINK}/${rssSubPath}` : LINK,
     'rss/feed.xml'
   )
-  const language =
-    router?.locale || siteConfig('LANG', 'zh-CN', NOTION_CONFIG)
+  const language = router?.locale || siteConfig('LANG', 'zh-CN', NOTION_CONFIG)
   const lang = String(language).replace('-', '_') // Facebook OpenGraph 要 zh_CN 這樣的格式才抓得到語言
   const category = Array.isArray(meta?.category)
     ? meta?.category?.[0]
     : meta?.category || KEYWORDS // section 主要是像是 category 這樣的分類，Facebook 用這個來抓連結的分類
-  const favicon = siteConfig('BLOG_FAVICON')
   const BACKGROUND_DARK = siteConfig('BACKGROUND_DARK', '', NOTION_CONFIG)
 
   const SEO_BAIDU_SITE_VERIFICATION = siteConfig(
@@ -133,7 +132,6 @@ const SEO = props => {
   const AUTHOR = siteConfig('AUTHOR')
   return (
     <Head>
-      <link rel='icon' href={favicon} />
       <title>{title}</title>
       <meta
         name='theme-color'
@@ -143,7 +141,14 @@ const SEO = props => {
         name='viewport'
         content='width=device-width, initial-scale=1.0, maximum-scale=5.0, minimum-scale=1.0'
       />
-      <meta name='robots' content='follow, index, max-snippet:-1, max-image-preview:large, max-video-preview:-1' />
+      <meta
+        name='robots'
+        content={
+          meta.noindex
+            ? 'noindex, follow'
+            : 'follow, index, max-snippet:-1, max-image-preview:large, max-video-preview:-1'
+        }
+      />
       <meta charSet='UTF-8' />
       <meta name='format-detection' content='telephone=no' />
       <meta name='mobile-web-app-capable' content='yes' />
@@ -198,8 +203,6 @@ const SEO = props => {
       <meta property='og:description' content={description} />
       <meta property='og:url' content={url} />
       <meta property='og:image' content={image} />
-      <meta property='og:image:width' content='1200' />
-      <meta property='og:image:height' content='630' />
       <meta property='og:image:alt' content={title} />
       <meta property='og:site_name' content={siteConfig('TITLE')} />
       <meta property='og:type' content={type} />
@@ -240,7 +243,10 @@ const SEO = props => {
       {meta?.type === 'Post' && (
         <>
           {meta.publishTime && (
-            <meta property='article:published_time' content={meta.publishTime} />
+            <meta
+              property='article:published_time'
+              content={meta.publishTime}
+            />
           )}
           {meta.modifiedTime && (
             <meta
@@ -263,7 +269,7 @@ const SEO = props => {
         dangerouslySetInnerHTML={{
           __html: JSON.stringify(
             generateStructuredData(meta, siteInfo, url, image, AUTHOR, LINK)
-          )
+          ).replace(/</g, '\\u003c')
         }}
       />
 
@@ -350,7 +356,7 @@ export const generateStructuredData = (
         '@type': 'WebPage',
         '@id': url
       },
-      keywords: meta.tags?.join(', '),
+      keywords: Array.isArray(meta.tags) ? meta.tags.join(', ') : meta.tags,
       articleSection: meta.category
     }
   }
@@ -397,117 +403,78 @@ const getIsoTime = value => {
  * @param {*} router
  */
 const getSEOMeta = (props, router, locale) => {
-  const { post, siteInfo, tag, category, page } = props
-  const keyword = router?.query?.s
+  const { post, siteInfo } = props
+  const { query, route } = router
+  const tag = props.tag || query?.tag
+  const category = props.category || query?.category
+  const page = props.page || query?.page
+  const keyword = searchTerm(props.keyword || query?.keyword || query?.s)
+  const name = siteInfo?.title || siteConfig('TITLE')
+  const description = siteInfo?.description || name
+  const defaults = { description, image: siteInfo?.pageCover, type: 'website' }
+  const title = (...parts) => parts.filter(Boolean).join(' | ')
+  const suffix = Number(page) > 1 ? '/page/' + page : ''
+  const listing = (label, slug, value) => ({
+    ...defaults,
+    title: title(value, label, suffix && page, name),
+    slug: slug + (value ? '/' + encodeURIComponent(value) : '') + suffix
+  })
 
-  const TITLE = siteConfig('TITLE')
-  switch (router.route) {
+  switch (route) {
     case '/':
       return {
-        title: `${siteInfo?.title} | ${siteInfo?.description}`,
-        description: `${siteInfo?.description}`,
-        image: `${siteInfo?.pageCover}`,
-        slug: '',
-        type: 'website'
+        ...defaults,
+        title: title(name, siteInfo?.description),
+        slug: ''
       }
     case '/archive':
-      return {
-        title: `${locale.NAV.ARCHIVE} | ${siteInfo?.title}`,
-        description: `${siteInfo?.description}`,
-        image: `${siteInfo?.pageCover}`,
-        slug: 'archive',
-        type: 'website'
-      }
+      return listing(locale.NAV.ARCHIVE, 'archive')
     case '/page/[page]':
       return {
-        title: `${page} | Page | ${siteInfo?.title}`,
-        description: `${siteInfo?.description}`,
-        image: `${siteInfo?.pageCover}`,
-        slug: 'page/' + page,
-        type: 'website'
+        ...defaults,
+        title: title(page, 'Page', name),
+        slug: 'page/' + page
       }
+    case '/category':
+      return listing(locale.COMMON.CATEGORY, 'category')
     case '/category/[category]':
-      return {
-        title: `${category} | ${locale.COMMON.CATEGORY} | ${siteInfo?.title}`,
-        description: `${siteInfo?.description}`,
-        slug: 'category/' + category,
-        image: `${siteInfo?.pageCover}`,
-        type: 'website'
-      }
     case '/category/[category]/page/[page]':
-      return {
-        title: `${category} | ${locale.COMMON.CATEGORY} | ${siteInfo?.title}`,
-        description: `${siteInfo?.description}`,
-        slug: 'category/' + category,
-        image: `${siteInfo?.pageCover}`,
-        type: 'website'
-      }
+      return listing(locale.COMMON.CATEGORY, 'category', category)
+    case '/tag':
+      return listing(locale.COMMON.TAGS, 'tag')
     case '/tag/[tag]':
     case '/tag/[tag]/page/[page]':
-      return {
-        title: `${tag} | ${locale.COMMON.TAGS} | ${siteInfo?.title}`,
-        description: `${siteInfo?.description}`,
-        image: `${siteInfo?.pageCover}`,
-        slug: 'tag/' + tag,
-        type: 'website'
-      }
+      return listing(locale.COMMON.TAGS, 'tag', tag)
     case '/search':
-      return {
-        title: `${keyword || ''}${keyword ? ' | ' : ''}${locale.NAV.SEARCH} | ${siteInfo?.title}`,
-        description: `${siteInfo?.description}`,
-        image: `${siteInfo?.pageCover}`,
-        slug: 'search',
-        type: 'website'
-      }
     case '/search/[keyword]':
     case '/search/[keyword]/page/[page]':
       return {
-        title: `${keyword || ''}${keyword ? ' | ' : ''}${locale.NAV.SEARCH} | ${siteInfo?.title}`,
-        description: TITLE,
-        image: `${siteInfo?.pageCover}`,
-        slug: 'search/' + (keyword || ''),
-        type: 'website'
+        ...listing(locale.NAV.SEARCH, 'search', keyword),
+        ...(route === '/search' ? { slug: 'search' } : {}),
+        noindex: true
       }
     case '/404':
       return {
-        title: `${siteInfo?.title} | ${locale.NAV.PAGE_NOT_FOUND}`,
-        image: `${siteInfo?.pageCover}`
-      }
-    case '/tag':
-      return {
-        title: `${locale.COMMON.TAGS} | ${siteInfo?.title}`,
-        description: `${siteInfo?.description}`,
-        image: `${siteInfo?.pageCover}`,
-        slug: 'tag',
-        type: 'website'
-      }
-    case '/category':
-      return {
-        title: `${locale.COMMON.CATEGORY} | ${siteInfo?.title}`,
-        description: `${siteInfo?.description}`,
-        image: `${siteInfo?.pageCover}`,
-        slug: 'category',
-        type: 'website'
+        ...defaults,
+        title: title(locale.NAV.PAGE_NOT_FOUND, name),
+        slug: '404',
+        noindex: true
       }
     default:
-      const category = Array.isArray(post?.category)
-        ? post?.category?.[0]
-        : post?.category
       return {
-        title: post
-          ? `${post?.title} | ${siteInfo?.title}`
-          : `${siteInfo?.title} | loading`,
-        description: post?.summary,
+        ...defaults,
+        title: title(post?.title, name),
+        description: post?.summary || description,
         type: post?.type,
         slug: post?.slug,
-        image: post?.pageCoverThumbnail || `${siteInfo?.pageCover}`,
-        category,
+        image:
+          post?.pageCoverThumbnail || post?.pageCover || siteInfo?.pageCover,
+        category: Array.isArray(post?.category)
+          ? post.category[0]
+          : post?.category,
         tags: post?.tags,
-        publishDay: post?.publishDay,
-        lastEditedDay: post?.lastEditedDay,
         publishTime:
-          getIsoTime(post?.publishDate) ||
-          getIsoTime(post?.date?.start_date),
+          getIsoTime(post?.publishDate) || getIsoTime(post?.date?.start_date),
         modifiedTime: getIsoTime(post?.lastEditedTime || post?.lastEditedDate)
       }
   }

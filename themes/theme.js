@@ -6,6 +6,19 @@ import { getQueryParam, getQueryVariable, isBrowser } from '../lib/utils'
 
 // 在next.config.js中扫描所有主题
 export const { THEMES = [] } = getConfig()?.publicRuntimeConfig || {}
+// Next preloads module-scope dynamic imports before it renders a page. Loading
+// the two HEO layouts during render left the first page of an SSG worker empty.
+// Other themes continue to use the resolver below, including URL overrides.
+const HeoBaseLayout = dynamic(() => import('./heo').then(mod => mod.LayoutBase))
+const HeoPageLayout = dynamic(() =>
+  import('./heo').then(mod => {
+    return function HeoPage(props) {
+      const Layout = mod[props.layoutName] || mod.LayoutSlug
+      return <Layout {...props} />
+    }
+  })
+)
+
 const baseLayoutCache = new Map()
 const layoutByThemeCache = new Map()
 let domFixTimer = null
@@ -191,6 +204,7 @@ const getCurrentTheme = (router, fallbackTheme) => {
  */
 export const getBaseLayoutByTheme = theme => {
   const normalizedTheme = normalizeThemeName(theme)
+  if (normalizedTheme === 'heo') return HeoBaseLayout
   if (baseLayoutCache.has(normalizedTheme)) {
     return baseLayoutCache.get(normalizedTheme)
   }
@@ -224,6 +238,10 @@ export const useLayoutByTheme = ({ layoutName, theme }) => {
   const themeQuery = getCurrentTheme(router, theme)
   const cacheKey = `${themeQuery}:${layoutName}`
 
+  if (themeQuery === 'heo') {
+    scheduleFixThemeDOM(80)
+    return HeoPageLayout
+  }
   if (layoutByThemeCache.has(cacheKey)) {
     scheduleFixThemeDOM(themeQuery === BLOG.THEME ? 80 : 240)
     return layoutByThemeCache.get(cacheKey)

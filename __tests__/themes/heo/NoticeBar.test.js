@@ -136,3 +136,33 @@ it('opens full text without a URL and pauses until the dialog closes', () => {
     delete HTMLDialogElement.prototype.showModal
   }
 })
+
+it('keeps the current item while paused or while the link has focus', () => {
+  render(<NoticeBar />)
+  fireEvent.click(screen.getByRole('button', { name: '暂停轮播通知' }))
+  act(() => jest.advanceTimersByTime(5000))
+  expect(screen.getByRole('link')).toHaveAttribute('href', '/first')
+  fireEvent.click(screen.getByRole('button', { name: '继续轮播通知' }))
+  fireEvent.focus(screen.getByRole('link'))
+  act(() => jest.advanceTimersByTime(5000))
+  expect(screen.getByRole('link')).toHaveAttribute('href', '/first')
+  fireEvent.blur(screen.getByRole('link'))
+  act(() => jest.advanceTimersByTime(3000))
+  expect(screen.getByRole('link')).toHaveAttribute('href', '/second')
+})
+
+it('ignores malformed Notion values and unsafe notification destinations', () => {
+  siteConfig.mockImplementation(key =>
+    key === 'HEO_NOTICE_BAR' ? '[bad' : 3000
+  )
+  const { container, rerender } = render(<NoticeBar />)
+  expect(container).toBeEmptyDOMElement()
+  siteConfig.mockImplementation(key =>
+    key === 'HEO_NOTICE_BAR'
+      ? [null, { title: '纯文本', url: 'javascript:void(0)' }]
+      : 3000
+  )
+  rerender(<NoticeBar />)
+  expect(screen.queryByRole('link')).toBeNull()
+  expect(screen.getByRole('button', { name: '纯文本' })).toBeVisible()
+})

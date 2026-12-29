@@ -1,153 +1,69 @@
 import { siteConfig } from '@/lib/config'
-import { useRef } from 'react'
-import { handleEmailClick } from '@/lib/plugins/mailEncrypt'
+import { useGlobal } from '@/lib/global'
+import { resolveContactEmail } from '@/lib/plugins/mailEncrypt'
 
-/**
- * 社交联系方式按钮组
- * @returns {JSX.Element}
- * @constructor
- */
-const SocialButton = () => {
-  const CONTACT_GITHUB = siteConfig('CONTACT_GITHUB')
-  const CONTACT_ORCID = siteConfig('CONTACT_ORCID')
-  const CONTACT_CSDN = siteConfig('CONTACT_CSDN')
-  const CONTACT_JUEJIN = siteConfig('CONTACT_JUEJIN')
-  const CONTACT_TWITTER = siteConfig('CONTACT_TWITTER')
-  const CONTACT_TELEGRAM = siteConfig('CONTACT_TELEGRAM')
-  const CONTACT_LINKEDIN = siteConfig('CONTACT_LINKEDIN')
-  const CONTACT_WEIBO = siteConfig('CONTACT_WEIBO')
-  const CONTACT_INSTAGRAM = siteConfig('CONTACT_INSTAGRAM')
-  const CONTACT_EMAIL = siteConfig('CONTACT_EMAIL')
-  const ENABLE_RSS = siteConfig('ENABLE_RSS')
-  const CONTACT_BILIBILI = siteConfig('CONTACT_BILIBILI')
-  const CONTACT_YOUTUBE = siteConfig('CONTACT_YOUTUBE')
+const contacts = [
+  ['GITHUB', 'GitHub', 'github'],
+  ['ORCID', 'ORCID', 'orcid'],
+  ['CSDN', 'CSDN', 'csdn'],
+  ['JUEJIN', '稀土掘金', 'juejin'],
+  ['TWITTER', 'X / Twitter', 'twitter'],
+  ['TELEGRAM', 'Telegram', 'telegram'],
+  ['LINKEDIN', 'LinkedIn', 'linkedin'],
+  ['WEIBO', '微博', 'weibo'],
+  ['INSTAGRAM', 'Instagram', 'instagram'],
+  ['BILIBILI', '哔哩哔哩', 'bilibili'],
+  ['YOUTUBE', 'YouTube', 'youtube']
+]
 
-  const emailIcon = useRef(null)
-  const iconClass =
-    'transform hover:scale-125 duration-150 dark:hover:text-[var(--heo-color-accent)] hover:text-[var(--heo-color-primary)]'
+export default function SocialButton() {
+  const { locale } = useGlobal()
+  const email = siteConfig('CONTACT_EMAIL')
+  const subPath = siteConfig('SUB_PATH', '').replace(/\/$/, '')
+  const links = contacts
+    .map(([key, label, icon]) => ({
+      label,
+      icon: 'fab fa-' + icon,
+      url: siteConfig('CONTACT_' + key)
+    }))
+    .filter(link => link.url)
+  if (siteConfig('ENABLE_RSS')) {
+    links.push({
+      label: locale.NAV.RSS,
+      icon: 'fas fa-rss',
+      url: subPath + '/rss/feed.xml'
+    })
+  }
+  if (!links.length && !email) return null
 
   return (
-    <div className='w-full justify-center flex-wrap flex'>
-      <div className='space-x-12 text-3xl text-gray-600 dark:text-gray-300 '>
-        {CONTACT_GITHUB && (
-          <a
-            target='_blank'
-            rel='noreferrer'
-            title={'github'}
-            href={CONTACT_GITHUB}>
-            <i className={`${iconClass} fab fa-github`} />
-          </a>
-        )}
-        {CONTACT_ORCID && (
-          <a
-            target='_blank'
-            rel='noreferrer'
-            title={'ORCID'}
-            href={CONTACT_ORCID}>
-            <i className={`${iconClass} fab fa-orcid`} />
-          </a>
-        )}
-        {CONTACT_CSDN && (
-          <a
-            target='_blank'
-            rel='noreferrer'
-            title={'CSDN'}
-            href={CONTACT_CSDN}>
-            <i className={`${iconClass} fab fa-csdn`} />
-          </a>
-        )}
-        {CONTACT_JUEJIN && (
-          <a
-            target='_blank'
-            rel='noreferrer'
-            title={'稀土掘金'}
-            href={CONTACT_JUEJIN}>
-            <i className={`${iconClass} fab fa-juejin`} />
-          </a>
-        )}
-        {CONTACT_TWITTER && (
-          <a
-            target='_blank'
-            rel='noreferrer'
-            title={'twitter'}
-            href={CONTACT_TWITTER}>
-            <i className={`${iconClass} fab fa-twitter`} />
-          </a>
-        )}
-        {CONTACT_TELEGRAM && (
-          <a
-            target='_blank'
-            rel='noreferrer'
-            href={CONTACT_TELEGRAM}
-            title={'telegram'}>
-            <i className={`${iconClass} fab fa-telegram`} />
-          </a>
-        )}
-        {CONTACT_LINKEDIN && (
-          <a
-            target='_blank'
-            rel='noreferrer'
-            href={CONTACT_LINKEDIN}
-            title={'linkIn'}>
-            <i className={`${iconClass} fab fa-linkedin`} />
-          </a>
-        )}
-        {CONTACT_WEIBO && (
-          <a
-            target='_blank'
-            rel='noreferrer'
-            title={'weibo'}
-            href={CONTACT_WEIBO}>
-            <i className={`${iconClass} fab fa-weibo`} />
-          </a>
-        )}
-        {CONTACT_INSTAGRAM && (
-          <a
-            target='_blank'
-            rel='noreferrer'
-            title={'instagram'}
-            href={CONTACT_INSTAGRAM}>
-            <i className={`${iconClass} fab fa-instagram`} />
-          </a>
-        )}
-        {CONTACT_EMAIL && (
-          <a
-            onClick={e => handleEmailClick(e, emailIcon, CONTACT_EMAIL)}
-            title='email'
-            className='cursor-pointer'
-            ref={emailIcon}>
-            <i className={`${iconClass} fas fa-envelope`} />
-          </a>
-        )}
-        {ENABLE_RSS && (
-          <a
-            target='_blank'
-            rel='noreferrer'
-            title={'RSS'}
-            href={'/rss/feed.xml'}>
-            <i className={`${iconClass} fas fa-rss`} />
-          </a>
-        )}
-        {CONTACT_BILIBILI && (
-          <a
-            target='_blank'
-            rel='noreferrer'
-            title={'bilibili'}
-            href={CONTACT_BILIBILI}>
-            <i className={`${iconClass} fab fa-bilibili`} />
-          </a>
-        )}
-        {CONTACT_YOUTUBE && (
-          <a
-            target='_blank'
-            rel='noreferrer'
-            title={'youtube'}
-            href={CONTACT_YOUTUBE}>
-            <i className={`${iconClass} fab fa-youtube`} />
-          </a>
-        )}
-      </div>
+    <div className='heo-shell flex flex-wrap justify-center gap-2 text-xl pt-5 pb-4'>
+      {links.map(({ label, icon, url }) => (
+        <a
+          key={label}
+          href={url}
+          aria-label={label}
+          title={label}
+          className='heo-tool'
+          target='_blank'
+          rel='noopener noreferrer'
+        >
+          <i className={icon} aria-hidden='true' />
+        </a>
+      ))}
+      {email && (
+        <button
+          type='button'
+          aria-label={locale.NAV.MAIL}
+          title={locale.NAV.MAIL}
+          className='heo-tool'
+          onClick={() => {
+            window.location.href = 'mailto:' + resolveContactEmail(email)
+          }}
+        >
+          <i className='fas fa-envelope' aria-hidden='true' />
+        </button>
+      )}
     </div>
   )
 }
-export default SocialButton

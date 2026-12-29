@@ -1,5 +1,10 @@
+import { useRouter } from 'next/router'
 import { render } from '@testing-library/react'
 import SEO, { generateStructuredData } from '@/components/SEO'
+
+jest.mock('next/router', () => ({
+  useRouter: jest.fn(() => ({ route: '/', query: {} }))
+}))
 
 jest.mock('@/lib/config', () => ({
   siteConfig: jest.fn()
@@ -8,7 +13,11 @@ jest.mock('@/lib/config', () => ({
 jest.mock('@/lib/global', () => ({
   useGlobal: () => ({
     locale: {
-      NAV: { ARCHIVE: 'Archive', SEARCH: 'Search', PAGE_NOT_FOUND: 'Not Found' },
+      NAV: {
+        ARCHIVE: 'Archive',
+        SEARCH: 'Search',
+        PAGE_NOT_FOUND: 'Not Found'
+      },
       COMMON: { CATEGORY: 'Category', TAGS: 'Tags' }
     }
   })
@@ -214,5 +223,56 @@ describe('font config defaults', () => {
     const fontConfig = require('@/conf/font.config')
 
     expect(fontConfig.FONT_URL).toBe(process.env.NEXT_PUBLIC_FONT_URL)
+  })
+})
+
+describe('SEO routes', () => {
+  it.each([
+    [
+      '/category/[category]/page/[page]',
+      { category: 'C#', page: '2' },
+      '/category/C%23/page/2'
+    ],
+    ['/tag/[tag]/page/[page]', { tag: 'A/B', page: '3' }, '/tag/A%2FB/page/3'],
+    ['/search/[keyword]', { keyword: 'C++' }, '/search/C%2B%2B'],
+    ['/404', {}, '/404']
+  ])(
+    'keeps canonical and sharing links in sync on %s',
+    (route, query, path) => {
+      useRouter.mockReturnValueOnce({ route, query })
+      const { container } = renderSeo('')
+      const url = 'https://example.com' + path
+      expect(container.querySelector('link[rel="canonical"]')).toHaveAttribute(
+        'href',
+        url
+      )
+      expect(container.querySelector('[property="og:url"]')).toHaveAttribute(
+        'content',
+        url
+      )
+      const robots = container
+        .querySelector('meta[name="robots"]')
+        .getAttribute('content')
+      expect(robots.includes('noindex')).toBe(
+        route === '/404' || route.startsWith('/search')
+      )
+    }
+  )
+
+  it('serializes page metadata without allowing titles to close the structured data script', () => {
+    siteConfig.mockImplementation(
+      (key, fallback) => baseSiteConfig[key] ?? fallback
+    )
+    const title = 'Code </script> in a title'
+    const { container } = render(<SEO siteInfo={{ title }} />)
+    const data = container.querySelector(
+      'script[type="application/ld+json"]'
+    ).textContent
+    expect(data).not.toContain('</script>')
+    expect(JSON.parse(data).name).toBe(title)
+    expect(container.querySelector('title').textContent).toBe(title)
+    expect(
+      container.querySelector('meta[property="og:image"]')
+    ).toHaveAttribute('content', 'https://example.com/bg_image.jpg')
   })
 })
