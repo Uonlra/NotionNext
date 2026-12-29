@@ -1,100 +1,88 @@
 import { useGlobal } from '@/lib/global'
-import throttle from 'lodash.throttle'
-import { uuidToId } from 'notion-utils'
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
+import styles from './Sidebar.module.css'
 
-/**
- * 目录导航组件
- * @param toc
- * @returns {JSX.Element}
- * @constructor
- */
-const Catalog = ({ toc }) => {
+export default function Catalog({ toc }) {
   const { locale } = useGlobal()
-  // 监听滚动事件
+  const list = useRef(null)
+  const [active, setActive] = useState(null)
+
   useEffect(() => {
-    window.addEventListener('scroll', actionSectionScrollSpy, { passive: true })
-    actionSectionScrollSpy()
-    return () => {
-      window.removeEventListener('scroll', actionSectionScrollSpy)
-    }
-  }, [])
-
-  // 目录自动滚动
-  const tRef = useRef(null)
-  const tocIds = []
-
-  // 同步选中目录事件
-  const [activeSection, setActiveSection] = useState(null)
-
-  const actionSectionScrollSpy = useCallback(
-    throttle(() => {
-      const sections = document.getElementsByClassName('notion-h')
-      let prevBBox = null
-      let currentSectionId = activeSection
-      for (let i = 0; i < sections.length; ++i) {
-        const section = sections[i]
-        if (!section || !(section instanceof Element)) continue
-        if (!currentSectionId) {
-          currentSectionId = section.getAttribute('data-id')
-        }
-        const bbox = section.getBoundingClientRect()
-        const prevHeight = prevBBox ? bbox.top - prevBBox.bottom : 0
-        const offset = Math.max(150, prevHeight / 4)
-        // GetBoundingClientRect returns values relative to viewport
-        if (bbox.top - offset < 0) {
-          currentSectionId = section.getAttribute('data-id')
-          prevBBox = bbox
-          continue
-        }
-        // No need to continue loop, if last element has been detected
-        break
+    if (!toc?.length) return
+    const container = list.current
+    let headings
+    let frame
+    const update = () => {
+      frame = null
+      if (!container.clientHeight) return
+      // Scope the list to this article. Announcements may contain their own headings.
+      if (!headings?.length) {
+        headings = document.querySelectorAll(
+          '#article-wrapper #notion-article .notion-h[data-id]'
+        )
       }
-      setActiveSection(currentSectionId)
-      const index = tocIds.indexOf(currentSectionId) || 0
-      tRef?.current?.scrollTo({ top: 28 * index, behavior: 'smooth' })
-    }, 200)
-  )
+      let current = headings[0]
+      for (const heading of headings) {
+        if (heading.getBoundingClientRect().top > 105) break
+        current = heading
+      }
+      setActive(current?.dataset.id)
+    }
+    const schedule = () => {
+      if (frame == null) frame = requestAnimationFrame(update)
+    }
+    update()
+    const observer =
+      typeof ResizeObserver === 'function' ? new ResizeObserver(schedule) : null
+    observer?.observe(container)
+    window.addEventListener('scroll', schedule, { passive: true })
+    window.addEventListener('resize', schedule)
+    return () => {
+      observer?.disconnect()
+      window.removeEventListener('scroll', schedule)
+      window.removeEventListener('resize', schedule)
+      if (frame != null) cancelAnimationFrame(frame)
+    }
+  }, [toc])
 
-  // 无目录就直接返回空
-  if (!toc || toc.length < 1) {
-    return <></>
-  }
+  useEffect(() => {
+    const container = list.current
+    const selected = container?.querySelector('[aria-current]')
+    if (!selected) return
+    const top = selected.offsetTop
+    const bottom = top + selected.offsetHeight
+    if (
+      top < container.scrollTop ||
+      bottom > container.scrollTop + container.clientHeight
+    ) {
+      container.scrollTop = top - container.clientHeight / 3
+    }
+  }, [active])
 
+  if (!toc?.length) return null
+  const title = locale.COMMON.TABLE_OF_CONTENTS
   return (
-    <div className='px-3 py-1 dark:text-white text-black'>
-      <div className='w-full'>
-        <i className='mr-1 fas fa-stream' />
-        {locale.COMMON.TABLE_OF_CONTENTS}
+    <nav aria-label={title} className={styles.catalog}>
+      <h2>
+        <i aria-hidden='true' className='fas fa-stream' /> {title}
+      </h2>
+      <div ref={list} className={styles.outline}>
+        {toc.map(item => {
+          const id = item.id.replace(/-/g, '')
+          return (
+            <a
+              key={id}
+              href={`#${id}`}
+              style={{
+                paddingInlineStart: `${0.8 + (item.indentLevel || 0)}rem`
+              }}
+              aria-current={active === id ? 'location' : undefined}
+            >
+              {item.text}
+            </a>
+          )
+        })}
       </div>
-      <div
-        className='overflow-y-auto max-h-36 lg:max-h-96 overscroll-none scroll-hidden'
-        ref={tRef}>
-        <nav className='h-full'>
-          {toc?.map(tocItem => {
-            const id = uuidToId(tocItem.id)
-            tocIds.push(id)
-            return (
-              <a
-                key={id}
-                href={`#${id}`}
-                className={`notion-table-of-contents-item duration-300 transform dark:text-gray-200
-            notion-table-of-contents-item-indent-level-${tocItem.indentLevel} catalog-item `}>
-                <span
-                  style={{
-                    display: 'inline-block',
-                    marginLeft: tocItem.indentLevel * 16
-                  }}
-                  className={`truncate ${activeSection === id ? 'font-bold text-[var(--heo-color-primary)]' : ''}`}>
-                  {tocItem.text}
-                </span>
-              </a>
-            )
-          })}
-        </nav>
-      </div>
-    </div>
+    </nav>
   )
 }
-
-export default Catalog

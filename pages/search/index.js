@@ -1,3 +1,4 @@
+import { matchesPost, searchTerm } from '@/lib/utils/postSearch'
 import BLOG from '@/blog.config'
 import { siteConfig } from '@/lib/config'
 import { fetchGlobalAllData } from '@/lib/db/SiteDataApi'
@@ -13,21 +14,10 @@ const Search = props => {
   const { posts } = props
 
   const router = useRouter()
-  const keyword = router?.query?.s
-
-  let filteredPosts
-  // 静态过滤
-  if (keyword) {
-    filteredPosts = posts.filter(post => {
-      const tagContent = post?.tags ? post?.tags.join(' ') : ''
-      const categoryContent = post.category ? post.category.join(' ') : ''
-      const searchContent =
-        post.title + post.summary + tagContent + categoryContent
-      return searchContent.toLowerCase().includes(keyword.toLowerCase())
-    })
-  } else {
-    filteredPosts = []
-  }
+  const keyword = searchTerm(router?.query?.s)
+  const filteredPosts = keyword
+    ? (posts || []).filter(post => matchesPost(post, keyword))
+    : []
 
   props = {
     ...props,
@@ -52,6 +42,7 @@ export async function getStaticProps({ locale }) {
   props.posts = allPages?.filter(
     page => page.type === 'Post' && page.status === 'Published'
   )
+  props.staticSearch = process.env.EXPORT === 'true'
   delete props.allPages
   return {
     props,

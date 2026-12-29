@@ -1,108 +1,73 @@
-import { useRouter } from 'next/router'
-import { useImperativeHandle, useRef, useState } from 'react'
 import { useGlobal } from '@/lib/global'
+import { useRouter } from 'next/router'
+import { useEffect, useRef, useState } from 'react'
+import styles from './Posts.module.css'
 
-const SearchInput = props => {
-  const { currentSearch, cRef, className } = props
-  const [onLoading, setLoadingState] = useState(false)
-  const router = useRouter()
-  const searchInputRef = useRef()
+export default function SearchInput({ currentSearch, staticSearch }) {
   const { locale } = useGlobal()
-  // 输入法组合期锁定 — 用 useRef 持有，避免使用模块级变量在 SSR
-  // 多请求 / 多实例间互相污染（之前 `let lock = false` 是模块作用域）。
-  const lockRef = useRef(false)
-  useImperativeHandle(cRef, () => {
-    return {
-      focus: () => {
-        searchInputRef?.current?.focus()
-      }
-    }
-  })
+  const router = useRouter()
+  const input = useRef(null)
+  const composing = useRef(false)
+  const [loading, setLoading] = useState(false)
 
-  const handleSearch = () => {
-    const key = searchInputRef.current.value
-    if (key && key !== '') {
-      setLoadingState(true)
-      router.push({ pathname: '/search/' + key }).then(r => {
-        setLoadingState(false)
-      })
-      // location.href = '/search/' + key
-    } else {
-      router.push({ pathname: '/' }).then(r => {})
-    }
-  }
-  const handleKeyUp = e => {
-    if (e.keyCode === 13) {
-      // 回车
-      handleSearch(searchInputRef.current.value)
-    } else if (e.keyCode === 27) {
-      // ESC
-      cleanSearch()
-    }
-  }
-  const cleanSearch = () => {
-    searchInputRef.current.value = ''
-  }
+  useEffect(() => {
+    if (!currentSearch) input.current?.focus({ preventScroll: true })
+  }, [currentSearch])
 
-  const [showClean, setShowClean] = useState(false)
-  const updateSearchKey = val => {
-    if (lockRef.current) {
+  const submit = async event => {
+    event.preventDefault()
+    const keyword = input.current.value.trim()
+    if (composing.current || loading) return
+    if (!keyword) {
+      input.current.focus()
+      if (currentSearch) await router.push('/search')
       return
     }
-    searchInputRef.current.value = val
-
-    if (val) {
-      setShowClean(true)
-    } else {
-      setShowClean(false)
+    setLoading(true)
+    try {
+      // Dot segments are normalised by browsers and cannot be dynamic route segments.
+      if (staticSearch || keyword === '.' || keyword === '..') {
+        await router.push({ pathname: '/search', query: { s: keyword } })
+      } else {
+        await router.push('/search/' + encodeURIComponent(keyword))
+      }
+    } finally {
+      setLoading(false)
     }
-  }
-  function lockSearchInput () {
-    lockRef.current = true
-  }
-
-  function unLockSearchInput () {
-    lockRef.current = false
   }
 
   return (
-    <div className={'flex w-full rounded-lg ' + className}>
+    <form
+      role='search'
+      method='get'
+      action='/search'
+      onSubmit={event => {
+        void submit(event)
+      }}
+      className={styles.search}
+    >
       <input
-        ref={searchInputRef}
-        type="text"
-        className={
-          'outline-none w-full text-sm pl-5 rounded-lg transition focus:shadow-lg dark:text-gray-300 font-light leading-10 text-black bg-white dark:bg-gray-500'
-        }
-        onKeyUp={handleKeyUp}
-        onCompositionStart={lockSearchInput}
-        onCompositionUpdate={lockSearchInput}
-        onCompositionEnd={unLockSearchInput}
+        type='search'
+        name='s'
+        ref={input}
+        key={currentSearch}
+        defaultValue={currentSearch}
+        aria-label={locale.SEARCH.ARTICLES}
         placeholder={locale.SEARCH.ARTICLES}
-        onChange={e => updateSearchKey(e.target.value)}
-        defaultValue={currentSearch || ''}
+        onCompositionStart={() => {
+          composing.current = true
+        }}
+        onCompositionEnd={() => {
+          composing.current = false
+        }}
       />
-
-      <div
-        className="-ml-8 cursor-pointer  float-right items-center justify-center py-2"
-        onClick={handleSearch}
-      >
+      <button type='submit' disabled={loading}>
         <i
-          className={`hover:text-black transform duration-200 text-gray-500 dark:text-gray-200 cursor-pointer fas ${
-            onLoading ? 'fa-spinner animate-spin' : 'fa-search'
-          }`}
+          aria-hidden='true'
+          className={loading ? 'fas fa-spinner animate-spin' : 'fas fa-search'}
         />
-      </div>
-
-      {showClean && (
-        <div className="-ml-12 cursor-pointer float-right items-center justify-center py-2">
-          <i
-            className="hover:text-black transform duration-200 text-gray-400 dark:text-gray-300 cursor-pointer fas fa-times"
-            onClick={cleanSearch}
-          />
-        </div>
-      )}
-    </div>
+        {locale.NAV.SEARCH}
+      </button>
+    </form>
   )
 }
-
-export default SearchInput

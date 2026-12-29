@@ -1,64 +1,45 @@
 import LazyImage from '@/components/LazyImage'
+import SmartLink from '@/components/SmartLink'
 import { siteConfig } from '@/lib/config'
 import { useGlobal } from '@/lib/global'
-// import Image from 'next/image'
-import SmartLink from '@/components/SmartLink'
-import { useRouter } from 'next/router'
+import { postHref } from './postLinks'
+import styles from './Sidebar.module.css'
 
-/**
- * 最新文章列表
- * @param posts 所有文章数据
- * @param sliceCount 截取展示的数量 默认6
- * @constructor
- */
-export default function LatestPostsGroupMini({ latestPosts, siteInfo }) {
-  // 获取当前路径
-  const currentPath = useRouter().asPath
+export default function LatestPostsGroupMini({ latestPosts, siteInfo, post }) {
   const { locale } = useGlobal()
-  const SUB_PATH = siteConfig('SUB_PATH', '')
-
-  return latestPosts ? (
+  const subPath = siteConfig('SUB_PATH', '')
+  return (
     <>
-      <div className=' mb-2 px-1 flex flex-nowrap justify-between'>
-        <div>
-          <i className='mr-2 fas fas fa-history' />
-          {locale.COMMON.LATEST_POSTS}
-        </div>
-      </div>
-      {latestPosts.map(post => {
-        const selected =
-          currentPath === `${SUB_PATH}/${post.slug}`
-        const headerImage = post?.pageCoverThumbnail
-          ? post.pageCoverThumbnail
-          : siteInfo?.pageCover
-
-        return (
-          <SmartLink
-            key={post.id}
-            title={post.title}
-            href={post?.href}
-            passHref
-            className={'my-3 flex'}>
-            <div className='w-20 h-14 overflow-hidden relative'>
-              <LazyImage
-                src={`${headerImage}`}
-                className='object-cover w-full h-full rounded-lg'
-              />
-            </div>
-            <div
-              className={
-                (selected ? ' text-[var(--heo-color-primary)] ' : 'dark:text-gray-200') +
-                ' text-sm overflow-x-hidden hover:text-[var(--heo-color-primary)] px-2 duration-200 w-full rounded ' +
-                ' dark:hover:text-[var(--heo-color-accent)] cursor-pointer items-center flex'
-              }>
-              <div>
-                <div className='line-clamp-2 menu-link'>{post.title}</div>
-                <div className='text-gray-400'>{post.lastEditedDay}</div>
-              </div>
-            </div>
-          </SmartLink>
-        )
-      })}
+      <h2>{locale.COMMON.LATEST_POSTS}</h2>
+      <ul className={styles.latest}>
+        {latestPosts.map(item => {
+          const href = postHref(item, subPath)
+          if (!href) return null
+          const image = item.pageCoverThumbnail || siteInfo?.pageCover
+          return (
+            <li key={href}>
+              <SmartLink
+                href={href}
+                aria-current={item.id === post?.id ? 'page' : undefined}
+              >
+                {image && (
+                  <LazyImage
+                    src={image}
+                    alt=''
+                    width={60}
+                    height={50}
+                    className='shrink-0 object-cover rounded-lg'
+                  />
+                )}
+                <div>
+                  <span className='line-clamp-2'>{item.title}</span>
+                  <time>{item.publishDay || item.lastEditedDay}</time>
+                </div>
+              </SmartLink>
+            </li>
+          )
+        })}
+      </ul>
     </>
-  ) : null
+  )
 }

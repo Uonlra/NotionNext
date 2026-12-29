@@ -6,7 +6,6 @@ import { LayoutSlug } from '@/themes/heo'
 jest.mock('@/lib/config', () => ({ siteConfig: jest.fn() }))
 jest.mock('@/lib/global', () => ({ useGlobal: jest.fn() }))
 jest.mock('next/router', () => ({ useRouter: () => ({ push: jest.fn() }) }))
-jest.mock('@/lib/plugins/wow', () => ({ loadWowJS: jest.fn() }))
 jest.mock(
   '@/components/Comment',
   () =>
@@ -17,7 +16,6 @@ jest.mock(
 jest.mock('@/components/GoogleAdsense', () => ({ AdSlot: () => null }))
 jest.mock('@/components/LazyImage', () => () => null)
 jest.mock('@/components/LoadingCover', () => () => null)
-jest.mock('@/components/Mark', () => jest.fn())
 jest.mock('@/components/NotionPage', () => () => null)
 jest.mock('@/components/ShareBar', () => () => null)
 jest.mock('@/components/WWAds', () => () => null)
@@ -37,11 +35,27 @@ jest.mock('@/themes/heo/components/NoticeBar', () => ({
 }))
 jest.mock('@/themes/heo/components/PostAdjacent', () => () => null)
 jest.mock('@/themes/heo/components/PostCopyright', () => () => null)
-jest.mock('@/themes/heo/components/PostHeader', () => () => null)
+jest.mock(
+  '@/themes/heo/components/PostHeader',
+  () =>
+    function MockPostHeader({ lock, post }) {
+      return lock ? null : (
+        <span data-testid='reading-time'>{post.readTime}</span>
+      )
+    }
+)
 jest.mock('@/themes/heo/components/PostLock', () => ({ PostLock: () => null }))
 jest.mock('@/themes/heo/components/PostRecommend', () => () => null)
 jest.mock('@/themes/heo/components/SearchNav', () => () => null)
-jest.mock('@/themes/heo/components/SideRight', () => () => null)
+jest.mock(
+  '@/themes/heo/components/SideRight',
+  () =>
+    function MockSidebar({ lock, post }) {
+      return lock ? null : (
+        <span data-testid='outline'>{post.toc?.[0]?.text}</span>
+      )
+    }
+)
 jest.mock('@/themes/heo/style', () => ({ Style: () => null }))
 
 const post = { id: 'article', type: 'Post' }
@@ -97,4 +111,17 @@ it('omits comments on hidden or locked posts and in full-width mode', () => {
   useGlobal.mockReturnValue({ locale, fullWidth: false })
   rerender(<LayoutSlug post={post} lock={false} />)
   expect(screen.getByTestId('comment-provider')).toBeVisible()
+})
+
+it('updates the title and sidebar from the same authorized post as the reader', () => {
+  const locked = { ...post, password: 'protected' }
+  const { rerender } = render(<LayoutSlug post={locked} lock />)
+  expect(screen.queryByTestId('reading-time')).toBeNull()
+  expect(screen.queryByTestId('outline')).toBeNull()
+  expect(document.getElementById('article-wrapper')).toBeNull()
+  const unlocked = { ...locked, readTime: 8, toc: [{ text: 'Chapter' }] }
+  rerender(<LayoutSlug post={unlocked} lock={false} />)
+  expect(screen.getByTestId('reading-time')).toHaveTextContent('8')
+  expect(screen.getByTestId('outline')).toHaveTextContent('Chapter')
+  expect(document.getElementById('article-wrapper')).toBeInTheDocument()
 })

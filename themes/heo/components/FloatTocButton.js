@@ -2,13 +2,13 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import Catalog from './Catalog'
 
 /** 移动端悬浮目录按钮 */
-export default function FloatTocButton({ post, lock }) {
+export default function FloatTocButton({ post, lock, fullWidth }) {
   const [tocVisible, changeTocVisible] = useState(false)
   const buttonRef = useRef(null)
   const hasToc = Boolean(post && !lock && post.toc?.length)
   const closeToc = useCallback(() => {
     changeTocVisible(false)
-    buttonRef.current?.focus()
+    buttonRef.current?.focus({ preventScroll: true })
   }, [])
 
   useEffect(() => {
@@ -30,7 +30,7 @@ export default function FloatTocButton({ post, lock }) {
   if (!hasToc) return null
 
   return (
-    <div className='fixed lg:hidden right-4 bottom-24'>
+    <div className={`z-40 ${fullWidth ? '' : 'xl:hidden'} `}>
       <button
         ref={buttonRef}
         type='button'
@@ -39,12 +39,12 @@ export default function FloatTocButton({ post, lock }) {
         aria-expanded={tocVisible}
         aria-controls='heo-floating-toc'
         onClick={() => (tocVisible ? closeToc() : changeTocVisible(true))}
-        className='w-11 h-11 select-none hover:scale-110 transform duration-200 text-black dark:text-gray-200 rounded-full bg-white drop-shadow-lg flex justify-center items-center dark:bg-hexo-black-gray py-2 px-2'
+        className='heo-tool relative z-40'
       >
         <i aria-hidden='true' className='fa-list-ol cursor-pointer fas' />
       </button>
 
-      {/* 保留退场动画，同时立即从键盘导航和辅助技术中移除关闭的目录。 */}
+      {/* 仅在打开时挂载目录，避免在桌面重复监听滚动。 */}
       <div
         id='heo-floating-toc'
         aria-hidden={!tocVisible}
@@ -53,18 +53,19 @@ export default function FloatTocButton({ post, lock }) {
           visibility: tocVisible ? 'visible' : 'hidden',
           transitionDelay: tocVisible ? '0s, 0s, 0s' : '0s, 0s, 200ms'
         }}
-        className={`${tocVisible ? 'shadow-card translate-x-0 opacity-100' : 'translate-x-72 opacity-0 pointer-events-none'} z-40 w-60 transition-[opacity,transform,visibility] duration-200 motion-reduce:transition-none fixed right-4 bottom-12 rounded-xl py-2 bg-white dark:bg-gray-900`}
+        className={`${tocVisible ? 'shadow-card translate-x-0 opacity-100' : '-translate-y-2 opacity-0 pointer-events-none'} z-40 w-[min(20rem,calc(100vw-2rem))] transition-[opacity,transform,visibility] duration-200 motion-reduce:transition-none fixed right-4 top-[4.75rem] rounded-xl border border-[var(--heo-line)] bg-[var(--heo-surface)] shadow-xl`}
+        onClick={event => {
+          if (event.target.closest('a')) closeToc()
+        }}
       >
-        <div className='dark:text-gray-400 text-gray-600'>
-          <Catalog toc={post.toc} />
-        </div>
+        {tocVisible && <Catalog toc={post.toc} />}
       </div>
 
       {tocVisible && (
         <div
           id='right-drawer-background'
           aria-hidden='true'
-          className='fixed inset-0 z-30'
+          className='fixed inset-0 z-30 bg-slate-950/20'
           onClick={closeToc}
         />
       )}

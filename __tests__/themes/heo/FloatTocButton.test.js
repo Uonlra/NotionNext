@@ -2,9 +2,13 @@ import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import FloatTocButton from '@/themes/heo/components/FloatTocButton'
 
-jest.mock('@/themes/heo/components/Catalog', () => () => (
-  <a href='#chapter'>Chapter</a>
-))
+jest.mock(
+  '@/themes/heo/components/Catalog',
+  () =>
+    function MockCatalog() {
+      return <a href='#chapter'>Chapter</a>
+    }
+)
 
 it('opens the directory from the keyboard and hides its links when closed', async () => {
   const user = userEvent.setup()
@@ -55,4 +59,17 @@ it('returns focus after backdrop dismissal and resets on a different post', asyn
   await user.click(button)
   rerender(<FloatTocButton post={{ id: 'second', toc: [{ id: 'chapter' }] }} />)
   expect(button).toHaveAttribute('aria-expanded', 'false')
+})
+
+it('never exposes a locked outline and closes the mobile panel on selection', async () => {
+  const user = userEvent.setup()
+  const post = { id: 'article', toc: [{ id: 'chapter' }] }
+  const { rerender } = render(<FloatTocButton post={post} lock />)
+  expect(screen.queryByRole('button')).toBeNull()
+  rerender(<FloatTocButton post={post} lock={false} />)
+  const button = screen.getByRole('button', { name: '文章目录' })
+  await user.click(button)
+  await user.click(screen.getByRole('link', { name: 'Chapter' }))
+  expect(button).toHaveAttribute('aria-expanded', 'false')
+  expect(screen.queryByRole('link')).toBeNull()
 })

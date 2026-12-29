@@ -2,7 +2,6 @@ import { siteConfig } from '@/lib/config'
 import { useGlobal } from '@/lib/global'
 import SmartLink from '@/components/SmartLink'
 import { useRouter } from 'next/router'
-import { useEffect, useState } from 'react'
 import CONFIG from '../config'
 import NotByAI from '@/components/NotByAI'
 import { resolveArticleCopyrightText } from '@/lib/utils/articleCopyright'
@@ -13,11 +12,9 @@ import { resolveArticleCopyrightText } from '@/lib/utils/articleCopyright'
  */
 export default function PostCopyright({ post }) {
   const router = useRouter()
-  const [path, setPath] = useState(siteConfig('LINK') + router.asPath)
-  useEffect(() => {
-    setPath(window.location.href)
-  })
-
+  const path =
+    siteConfig('LINK', '').replace(/\/$/, '') +
+    (router.asPath || '').split(/[?#]/)[0]
   const { locale } = useGlobal()
   const copyrightText = resolveArticleCopyrightText({
     post,
@@ -31,10 +28,13 @@ export default function PostCopyright({ post }) {
 
   return (
     <section className='dark:text-gray-300 mt-6 mx-1 '>
-      <ul className='overflow-x-auto whitespace-nowrap text-sm dark:bg-gray-900 bg-gray-100 p-5 leading-8 border-l-2 border-[var(--heo-color-border)]'>
+      <ul className='break-words text-sm bg-[var(--heo-subtle)] p-4 rounded-lg leading-7 border-l-2 border-[var(--heo-color-primary)]'>
         <li>
           <strong className='mr-2'>{locale.COMMON.AUTHOR}:</strong>
-          <SmartLink href={'/about'} className='hover:underline'>
+          <SmartLink
+            href={siteConfig('HEO_INFO_CARD_URL1', '/about', CONFIG)}
+            className='hover:underline'
+          >
             {siteConfig('AUTHOR')}
           </SmartLink>
         </li>

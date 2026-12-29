@@ -136,3 +136,75 @@ it('opens full text without a URL and pauses until the dialog closes', () => {
     delete HTMLDialogElement.prototype.showModal
   }
 })
+
+it('keeps the current item while paused or while the link has focus', () => {
+  render(<NoticeBar />)
+  fireEvent.click(screen.getByRole('button', { name: '暂停轮播通知' }))
+  act(() => jest.advanceTimersByTime(5000))
+  expect(screen.getByRole('link')).toHaveAttribute('href', '/first')
+  fireEvent.click(screen.getByRole('button', { name: '继续轮播通知' }))
+  fireEvent.focus(screen.getByRole('link'))
+  act(() => jest.advanceTimersByTime(5000))
+  expect(screen.getByRole('link')).toHaveAttribute('href', '/first')
+  fireEvent.blur(screen.getByRole('link'))
+  act(() => jest.advanceTimersByTime(3000))
+  expect(screen.getByRole('link')).toHaveAttribute('href', '/second')
+})
+
+it('ignores malformed Notion values and unsafe notification destinations', () => {
+  siteConfig.mockImplementation(key =>
+    key === 'HEO_NOTICE_BAR' ? '[bad' : 3000
+  )
+  const { container, rerender } = render(<NoticeBar />)
+  expect(container).toBeEmptyDOMElement()
+  siteConfig.mockImplementation(key =>
+    key === 'HEO_NOTICE_BAR'
+      ? [null, { title: '纯文本', url: 'javascript:void(0)' }]
+      : 3000
+  )
+  rerender(<NoticeBar />)
+  expect(screen.queryByRole('link')).toBeNull()
+  expect(screen.getByRole('button', { name: '纯文本' })).toBeVisible()
+})
+
+it('slides just two rows vertically across the last-to-first boundary', () => {
+  const rows = [...notices, { title: '第三条', url: '/third' }]
+  const { container } = render(<Swipe items={rows} />)
+  expect(container.querySelector('.heo-notice-leave')).toBeNull()
+  for (const [index, href] of ['/second', '/third', '/first'].entries()) {
+    act(() => jest.advanceTimersByTime(3000))
+    const current = screen.getByRole('link')
+    expect(current).toHaveAttribute('href', href)
+    expect(current).toHaveClass('heo-notice-enter')
+    const previous = container.querySelectorAll('.heo-notice-leave')
+    expect(previous).toHaveLength(1)
+    expect(previous[0]).toHaveAttribute('href', rows[index].url)
+    expect(previous[0]).toHaveAttribute('aria-hidden', 'true')
+    expect(previous[0]).toHaveAttribute('tabindex', '-1')
+  }
+})
+
+it('supports stepping through notices without restarting paused autoplay', () => {
+  render(<NoticeBar />)
+  fireEvent.click(screen.getByRole('button', { name: '暂停轮播通知' }))
+  const next = screen.getByRole('button', { name: '下一条通知' })
+  fireEvent.click(next)
+  expect(screen.getByRole('link')).toHaveAttribute('href', '/second')
+  act(() => jest.advanceTimersByTime(3000))
+  expect(screen.getByRole('link')).toHaveAttribute('href', '/second')
+  fireEvent.click(next)
+  expect(screen.getByRole('link')).toHaveAttribute('href', '/first')
+})
+
+it('uses the original messages and turns a bare contact address into a mail link', () => {
+  siteConfig.mockImplementation(
+    (key, fallback, config) => config[key] ?? fallback
+  )
+  render(<NoticeBar />)
+  expect(screen.getByRole('link')).toHaveTextContent('欢迎来到我的博客')
+  act(() => jest.advanceTimersByTime(3000))
+  const contact = screen.getByRole('link', { name: '尝试联系我' })
+  expect(contact.getAttribute('href')).toMatch(/^mailto:/)
+  act(() => jest.advanceTimersByTime(3000))
+  expect(screen.getByRole('link')).toHaveTextContent('这里是nition相关文档')
+})

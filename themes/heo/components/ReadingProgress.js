@@ -1,56 +1,92 @@
-import { ArrowSmallUp } from '@/components/HeroIcons'
-import { useEffect, useState } from 'react'
+import { useGlobal } from '@/lib/global'
+import { useEffect, useRef, useState } from 'react'
 
-/**
- * 回顶按钮
- * @returns
- */
-export default function ReadingProgress() {
-  const [scrollPercentage, setScrollPercentage] = useState(0)
+/** One scroll listener drives the fixed header and the return-to-top button. */
+export default function ReadingProgress({ showTop, onDirectionChange }) {
+  const { locale } = useGlobal()
+  const bar = useRef(null)
+  const [percentage, setPercentage] = useState(0)
 
-  function handleScroll() {
-    const scrollHeight = document.documentElement.scrollHeight
-    const clientHeight = document.documentElement.clientHeight
-    const scrollY = window.scrollY || window.pageYOffset
-
-    const percent = Math.floor((scrollY / (scrollHeight - clientHeight - 20)) * 100)
-    setScrollPercentage(percent)
-  }
-
-  // 监听滚动事件
   useEffect(() => {
-    let requestId
+    const article = document.querySelector('#article-wrapper #notion-article')
+    const indicator = bar.current
+    let frame = null
+    let previousY = 0
+    let direction
+    let progress
 
-    function updateScrollPercentage() {
-      handleScroll()
-      requestId = null
-    }
-
-    function handleAnimationFrame() {
-      if (requestId) {
-        return
+    function update() {
+      frame = null
+      const y = Math.max(0, window.scrollY)
+      // A resize or an image load can change progress without changing direction.
+      let nextDirection = direction
+      if (y === 0) nextDirection = ''
+      else if (y !== previousY) nextDirection = y > previousY ? 'down' : 'up'
+      previousY = y
+      if (nextDirection !== direction) {
+        direction = nextDirection
+        onDirectionChange(direction)
       }
-      requestId = requestAnimationFrame(updateScrollPercentage)
-    }
 
-    window.addEventListener('scroll', handleAnimationFrame, { passive: true })
+      const end = article
+        ? article.getBoundingClientRect().bottom + window.scrollY
+        : document.documentElement.scrollHeight
+      const distance = end - window.innerHeight
+      const fraction = distance > 0 ? Math.min(1, y / distance) : Number(y > 0)
+      indicator.style.transform = `scaleX(${fraction})`
+      // Hiding the focused button partway through a smooth scroll can stop
+      // Chromium before the first row is reached on long pages.
+      const nextProgress = y === 0 ? 0 : Math.max(1, Math.floor(fraction * 100))
+      if (showTop && progress !== nextProgress) {
+        progress = nextProgress
+        setPercentage(progress)
+      }
+    }
+    function schedule() {
+      if (frame === null) frame = requestAnimationFrame(update)
+    }
+    update()
+    const resize =
+      typeof ResizeObserver === 'function' ? new ResizeObserver(schedule) : null
+    resize?.observe(article || document.body)
+    window.addEventListener('scroll', schedule, { passive: true })
+    window.addEventListener('resize', schedule)
     return () => {
-      window.removeEventListener('scroll', handleAnimationFrame)
-      if (requestId) {
-        cancelAnimationFrame(requestId)
-      }
+      resize?.disconnect()
+      window.removeEventListener('scroll', schedule)
+      window.removeEventListener('resize', schedule)
+      if (frame !== null) cancelAnimationFrame(frame)
     }
-  }, [])
+  }, [showTop, onDirectionChange])
 
-  return (<div
-        title={'阅读进度'}
-        onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
-        className={`${scrollPercentage > 0 ? 'w-10 h-10 ' : 'w-0 h-0 opacity-0'} group cursor-pointer  hover:bg-black hover:bg-opacity-10 rounded-full flex justify-center items-center duration-200 transition-all`}
-    >
-        <ArrowSmallUp className={'w-5 h-5 hidden group-hover:block'} />
-        <div className='group-hover:hidden text-xs flex justify-center items-center rounded-full w-6 h-6 bg-black text-white'>
-            {scrollPercentage < 100 ? scrollPercentage : <ArrowSmallUp className={'w-5 h-5 fill-white'} />}
-        </div>
-    </div>
+  return (
+    <>
+      <div ref={bar} className='heo-progress' aria-hidden='true' />
+      {showTop && (
+        <button
+          type='button'
+          hidden={!percentage}
+          title={`${locale.POST.TOP} · ${percentage}%`}
+          aria-label={locale.POST.TOP}
+          className='heo-tool heo-back'
+          onClick={() =>
+            window.scrollTo({
+              top: 0,
+              behavior: window.matchMedia?.('(prefers-reduced-motion: reduce)')
+                .matches
+                ? 'auto'
+                : 'smooth'
+            })
+          }
+        >
+          {percentage < 100 && (
+            <span className='heo-percentage' aria-hidden='true'>
+              {percentage}
+            </span>
+          )}
+          <i aria-hidden='true' className='fas fa-arrow-up' />
+        </button>
+      )}
+    </>
   )
 }

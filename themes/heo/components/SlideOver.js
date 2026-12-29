@@ -1,160 +1,64 @@
-import DarkModeButton from '@/components/DarkModeButton'
 import { useGlobal } from '@/lib/global'
 import { Dialog, Transition } from '@headlessui/react'
-import SmartLink from '@/components/SmartLink'
 import { useRouter } from 'next/router'
-import {
-  Fragment,
-  useEffect,
-  useImperativeHandle,
-  useRef,
-  useState
-} from 'react'
+import { Fragment, useEffect, useImperativeHandle, useState } from 'react'
 import { MenuListSide } from './MenuListSide'
 import TagGroups from './TagGroups'
 
-/**
- * 侧边抽屉
- * 移动端的菜单在这里
- */
-export default function SlideOver(props) {
-  const { cRef, tagOptions } = props
+export default function SlideOver({ cRef, ...props }) {
   const [open, setOpen] = useState(false)
   const { locale } = useGlobal()
   const router = useRouter()
-  /**
-   * 函数组件暴露方法useImperativeHandle
-   **/
+
   useImperativeHandle(cRef, () => ({
-    toggleSlideOvers: toggleSlideOvers
+    toggleSlideOvers: () => setOpen(value => !value)
   }))
-
-  /**
-   * 开关侧拉抽屉
-   */
-  const toggleSlideOvers = () => {
-    setOpen(!open)
-  }
-
-  /**
-   * 自动关闭抽屉
-   */
   useEffect(() => {
     setOpen(false)
-  }, [router])
+  }, [router.asPath])
 
   return (
     <Transition.Root show={open} as={Fragment}>
-      <Dialog as='div' className='relative z-20' onClose={setOpen}>
+      <Dialog className='relative z-50' onClose={setOpen}>
+        <div className='fixed inset-0 bg-slate-950/40' aria-hidden='true' />
         <Transition.Child
           as={Fragment}
-          enter='ease-in-out duration-500'
-          enterFrom='opacity-0'
-          enterTo='opacity-100'
-          leave='ease-in-out duration-500'
-          leaveFrom='opacity-100'
-          leaveTo='opacity-0'>
-          <div className='fixed inset-0 glassmorphism bg-black bg-opacity-30 transition-opacity' />
-        </Transition.Child>
-
-        <div className='fixed inset-0 overflow-hidden'>
-          <div className='absolute inset-0 overflow-hidden'>
-            <div className='pointer-events-none fixed inset-y-0 right-0 flex max-w-full pl-10'>
-              <Transition.Child
-                as={Fragment}
-                enter='transform transition ease-in-out duration-500 sm:duration-700'
-                enterFrom='translate-x-full'
-                enterTo='translate-x-0'
-                leave='transform transition ease-in-out duration-500 sm:duration-700'
-                leaveFrom='translate-x-0'
-                leaveTo='translate-x-full'>
-                <Dialog.Panel className='pointer-events-auto relative w-96 max-w-md'>
-                  <Transition.Child
-                    as={Fragment}
-                    enter='ease-in-out duration-500'
-                    enterFrom='opacity-0'
-                    enterTo='opacity-100'
-                    leave='ease-in-out duration-500'
-                    leaveFrom='opacity-100'
-                    leaveTo='opacity-0'>
-                    <div className='absolute left-0 top-0 -ml-8 flex pr-2 pt-4 sm:-ml-10 sm:pr-4'>
-                      <button
-                        type='button'
-                        className='rounded-md text-gray-500 hover:text-white focus:outline-none focus:ring-2 focus:ring-white'
-                        onClick={() => setOpen(false)}>
-                        <span className='sr-only'>Close panel</span>
-                        <i className='fa-solid fa-xmark px-2'></i>
-                      </button>
-                    </div>
-                  </Transition.Child>
-                  {/* 内容 */}
-                  <div className='flex h-full flex-col overflow-y-scroll bg-[var(--heo-color-card)] dark:bg-[var(--heo-color-bg-dark)] py-6 shadow-xl'>
-                    <div className='relative mt-6 flex-1 flex-col space-y-3 px-4 sm:px-6 dark:text-white '>
-                      <section className='space-y-2 flex flex-col'>
-                        {/* 切换深色模式 */}
-                        <DarkModeBlockButton />
-                      </section>
-
-                      <section className='space-y-2 flex flex-col'>
-                        <div>{locale.COMMON.BLOG}</div>
-                        {/* 导航按钮 */}
-                        <div className='gap-2 grid grid-cols-2'>
-                          <Button title={'主页'} url={'/'} />
-                          <Button title={'关于'} url={'/about'} />
-                        </div>
-                        {/* 用户自定义菜单 */}
-                        <MenuListSide {...props} />
-                      </section>
-
-                      <section className='space-y-2 flex flex-col'>
-                        <div>{locale.COMMON.TAGS}</div>
-                        <TagGroups tags={tagOptions} />
-                      </section>
-                    </div>
-                  </div>
-                </Dialog.Panel>
-              </Transition.Child>
+          enter='transition-transform duration-200 motion-reduce:transition-none'
+          enterFrom='translate-x-full'
+          enterTo='translate-x-0'
+          leave='transition-transform duration-150 motion-reduce:transition-none'
+          leaveFrom='translate-x-0'
+          leaveTo='translate-x-full'
+        >
+          <Dialog.Panel
+            onClick={event => {
+              if (event.target.closest('a')) setOpen(false)
+            }}
+            className='fixed inset-y-0 right-0 w-[min(21rem,88vw)] bg-white text-slate-800 dark:bg-[#21253a] dark:text-slate-100 overflow-y-auto p-5 shadow-xl'
+          >
+            <div className='flex items-center justify-between mb-3'>
+              <Dialog.Title className='text-lg font-bold'>
+                {locale.NAV.NAVIGATOR}
+              </Dialog.Title>
+              <button
+                type='button'
+                className='w-11 h-11 text-xl'
+                aria-label='关闭导航'
+                onClick={() => setOpen(false)}
+              >
+                <i aria-hidden='true' className='fas fa-xmark' />
+              </button>
             </div>
-          </div>
-        </div>
+            <MenuListSide {...props} />
+            {props.tagOptions?.length > 0 && (
+              <section className='mt-6 pt-5 border-t dark:border-slate-600'>
+                <h3 className='mb-4 font-semibold'>{locale.COMMON.TAGS}</h3>
+                <TagGroups tags={props.tagOptions} />
+              </section>
+            )}
+          </Dialog.Panel>
+        </Transition.Child>
       </Dialog>
     </Transition.Root>
-  )
-}
-
-/**
- * 一个包含图标的按钮
- */
-function DarkModeBlockButton() {
-  const darkModeRef = useRef()
-  const { isDarkMode, locale } = useGlobal()
-
-  function handleChangeDarkMode() {
-    darkModeRef?.current?.handleChangeDarkMode()
-  }
-  return (
-    <button
-      onClick={handleChangeDarkMode}
-      className={
-        'group duration-200 hover:text-[var(--heo-color-primary-text)] hover:shadow-md hover:bg-[var(--heo-color-primary)] flex justify-between items-center px-2 py-2 border dark:border-gray-600 bg-[var(--heo-color-card)] dark:bg-[var(--heo-color-accent)] rounded-lg'
-      }>
-      <DarkModeButton cRef={darkModeRef} className='group-hover:text-white' />{' '}
-      {isDarkMode ? locale.MENU.LIGHT_MODE : locale.MENU.DARK_MODE}
-    </button>
-  )
-}
-
-/**
- * 一个简单的按钮
- */
-function Button({ title, url }) {
-  return (
-    <SmartLink
-      href={url}
-      className={
-        'duration-200 hover:text-[var(--heo-color-primary-text)] hover:shadow-md flex cursor-pointer justify-between items-center px-2 py-2 border dark:border-gray-600 bg-[var(--heo-color-card)] hover:bg-[var(--heo-color-primary)] dark:bg-[var(--heo-color-card-dark)] rounded-lg'
-      }>
-      {title}
-    </SmartLink>
   )
 }

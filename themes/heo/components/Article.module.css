@@ -1,0 +1,266 @@
+.header {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  min-height: 15rem;
+  margin-bottom: var(--heo-gap);
+  border-radius: var(--heo-radius);
+  color: #fff;
+  background: linear-gradient(120deg, #293465, var(--heo-action) 90%);
+}
+.cover,
+.header::after {
+  z-index: -1;
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.header::after {
+  content: '';
+  background: linear-gradient(
+    105deg,
+    #121b48f7 0%,
+    #25235cde 45%,
+    #23245c9c 72%,
+    #32357926
+  );
+}
+.intro {
+  padding: clamp(1.35rem, 3.2vw, 2.75rem);
+  width: 76%;
+  overflow-wrap: anywhere;
+}
+.intro h1 {
+  font-size: clamp(1.6rem, 3.1vw, 2.55rem);
+  line-height: 1.35;
+  font-weight: 750;
+  text-wrap: balance;
+  letter-spacing: -0.02em;
+}
+.topics,
+.metadata {
+  display: flex;
+  gap: 0.55rem 1.2rem;
+  align-items: center;
+  flex-wrap: wrap;
+  font-size: 0.875rem;
+  line-height: 1.55;
+}
+.topics {
+  margin-bottom: 1rem;
+  color: #f4f4ff;
+}
+.category {
+  padding: 0.3rem 0.85rem;
+  font-weight: 600;
+  border-radius: 0.55rem;
+  background: #ffffff26;
+  border: 1px solid #ffffff38;
+}
+.header a:hover {
+  text-decoration: underline;
+  text-underline-offset: 0.25em;
+}
+.metadata {
+  color: #eef1ff;
+  margin-top: 1.25rem;
+}
+.metadata > * {
+  white-space: nowrap;
+}
+.metadata > * > i {
+  margin-right: 0.45rem;
+}
+.metadata :global(#wordCountWrapper) {
+  display: contents;
+}
+.metadata :global(#wordCountWrapper) i {
+  padding-left: 0;
+}
+.metadata
+  :global(.busuanzi_container_page_pv):has(
+    :global(.busuanzi_value_page_pv):empty
+  ) {
+  display: none;
+}
+
+.article {
+  background: var(--heo-surface);
+  border-radius: var(--heo-radius);
+  border: 1px solid var(--heo-line);
+  box-shadow: var(--heo-elevation);
+  padding-block: clamp(1.4rem, 3.1vw, 2.75rem);
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.prose {
+  width: min(100% - 4.5rem, 48rem);
+  margin-inline: auto;
+}
+.wide .prose {
+  width: calc(100% - 4rem);
+}
+.prose :global(.notion) {
+  color: var(--heo-color-text);
+  font-size: 1.0625rem;
+  line-height: 1.9;
+}
+.prose :global(.notion-page) {
+  padding-block: 0;
+  min-height: 0;
+}
+.prose :global(.notion-text) {
+  margin: 0.35em 0 !important;
+  line-height: 1.9;
+}
+.prose :global(.notion-h) {
+  line-height: 1.45;
+  font-weight: 700;
+  margin-block: 1.6em 0.45em;
+  scroll-margin-top: 5.75rem;
+}
+.prose :global(.notion-h):first-child {
+  margin-top: 0;
+}
+.prose :global(.notion-h1) {
+  font-size: 1.6em;
+}
+.prose :global(.notion-h2) {
+  font-size: 1.35em;
+}
+.prose :global(.notion-h3) {
+  font-size: 1.16em;
+}
+.prose :global(.notion-header-anchor) {
+  top: -5.75rem;
+}
+.prose :global(.notion-quote) {
+  border-inline-start-color: var(--heo-color-primary);
+}
+.prose :global(.notion-link) {
+  color: var(--heo-ink-accent);
+  opacity: 1;
+  border-color: currentColor;
+}
+.prose :global(.notion-link):hover {
+  background: var(--heo-subtle);
+}
+.prose pre,
+.prose :global(.notion-simple-table-wrapper) {
+  max-width: 100%;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+}
+.prose pre {
+  line-height: 1.65;
+}
+.prose :global(.notion-inline-code) {
+  white-space: break-spaces;
+}
+.adjacent {
+  display: flex;
+  gap: 0.85rem;
+  margin: 2rem 1.25rem 1.2rem;
+}
+.adjacent a {
+  flex: 1;
+  min-width: 0;
+  padding: 1rem 1.2rem;
+  font-size: 1.02rem;
+  line-height: 1.5;
+  font-weight: 600;
+  border: 1px solid var(--heo-line);
+  border-radius: 0.9rem;
+  transition: background-color 0.2s;
+}
+.adjacent a:hover {
+  background: var(--heo-subtle);
+}
+.adjacent span {
+  display: block;
+  margin-bottom: 0.4rem;
+  color: var(--heo-ink-accent);
+  font-size: 0.85rem;
+}
+.next {
+  text-align: right;
+}
+@media (max-width: 959px) {
+  .intro {
+    width: 100%;
+  }
+  .header::after {
+    background: linear-gradient(100deg, #191e4bed, #25235caa);
+  }
+}
+@media (max-width: 719px) {
+  .header {
+    min-height: 12rem;
+  }
+  .intro {
+    padding: 1.25rem 1.1rem;
+  }
+  .metadata,
+  .topics {
+    gap: 0.45rem 0.9rem;
+    font-size: 0.8rem;
+  }
+  .topics {
+    margin-bottom: 0.8rem;
+  }
+  .metadata {
+    margin-top: 1rem;
+  }
+  .prose,
+  .wide .prose {
+    width: calc(100% - 2.25rem);
+  }
+  .prose :global(.notion) {
+    font-size: 1rem;
+  }
+  .prose :global(.notion-h1) {
+    font-size: 1.4em;
+  }
+  .prose :global(.notion-h2) {
+    font-size: 1.25em;
+  }
+  .article {
+    border-inline: 0;
+    border-radius: 0;
+  }
+  .adjacent {
+    flex-direction: column;
+  }
+}
+.related {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+  gap: 1rem;
+}
+.related a {
+  display: flex;
+  gap: 0.9rem;
+  align-items: center;
+  min-width: 0;
+  font-weight: 550;
+}
+.related a:hover {
+  color: var(--heo-ink-accent);
+}
+.related img {
+  width: 5rem;
+  height: 3.8rem;
+  object-fit: cover;
+  flex-shrink: 0;
+  border-radius: 0.7rem;
+}
+.related span {
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}

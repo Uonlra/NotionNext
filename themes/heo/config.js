@@ -1,6 +1,6 @@
 const CONFIG = {
   HEO_HOME_POST_TWO_COLS: true, // 首页博客两列显示，若为false则只显示一列
-  HEO_LOADING_COVER: true, // 页面加载的遮罩动画
+  HEO_LOADING_COVER: false, // 页面加载的遮罩动画
 
   HEO_HOME_BANNER_ENABLE: true,
 
@@ -30,7 +30,7 @@ const CONFIG = {
   // 首页顶部通知条滚动内容，如不需要可以留空 []
   HEO_NOTICE_BAR: [
     { title: '欢迎来到我的博客', url: 'https://www.uonlra.blog/' },
-    { title: '尝试联系我', url:'ciencatsanye@gmail.com' },
+    { title: '尝试联系我', url: 'ciencatsanye@gmail.com' },
     { title: '这里是nition相关文档', url: 'https://docs.tangly1024.com' }
   ],
   HEO_NOTICE_BAR_INTERVAL: 3000, // 多条通知的切换间隔，单位毫秒；非正数或无效值回退为 3000
@@ -43,9 +43,9 @@ const CONFIG = {
   // 英雄区(首页顶部大卡)
   HEO_HERO_TITLE_1: '分享编程',
   HEO_HERO_TITLE_2: '与思维认知',
-  HEO_HERO_TITLE_3: 'UONIRA.BLOG',
-  HEO_HERO_TITLE_4: '🔥 Passion 🔥',
-  HEO_HERO_TITLE_5: 'CSDIY  🌟，路漫漫其修远兮',
+  HEO_HERO_TITLE_3: 'UONLRA.BLOG',
+  HEO_HERO_TITLE_4: 'CS DIY',
+  HEO_HERO_TITLE_5: '路漫漫其修远兮',
   HEO_HERO_TITLE_LINK: 'https://csdiy.wiki/',
   // 英雄区遮罩文字
   HEO_HERO_COVER_TITLE: '随便逛逛',
@@ -60,16 +60,16 @@ const CONFIG = {
   HEO_HERO_RECOMMEND_POST_SORT_BY_UPDATE_TIME: false, // 推荐文章排序，为`true`时将强制按最后修改时间倒序
   //   HERO_RECOMMEND_COVER: 'https://cdn.pixabay.com/photo/2015/10/30/20/13/sunrise-1014712_1280.jpg', // 英雄区右侧图片
 
-  // 英雄区右侧推荐文章遮罩控制
-  HEO_HERO_RECOMMEND_COVER_ENABLE: true, // 是否显示推荐文章遮罩图片，true显示遮罩需点击查看，false直接显示推荐文章
+  // 英雄区右侧推荐文章封面控制
+  HEO_HERO_RECOMMEND_COVER_ENABLE: true, // 将站点封面和自定义链接作为推荐区的第一张卡片
 
   // 右侧个人资料卡牌欢迎语，点击可自动切换
   HEO_INFOCARD_GREETINGS: [
     '你好！关于我：',
-    '🔍 Fronted developer',
+    '🔍 Frontend developer',
     '🤝 数字孪生技术方向',
     '🏃 可视化前端开发',
-    '🏠 Web3D/ThreeJs',
+    '🏠 Web3D / Three.js',
     '📸 数码科技爱好者',
     '🎸 吉他摄影高手😎'
   ],
@@ -145,7 +145,7 @@ const CONFIG = {
     }
   ],
 
-  HEO_SOCIAL_CARD: true, // 是否显示右侧，点击加入社群按钮
+  HEO_SOCIAL_CARD: false, // 是否显示右侧，点击加入社群按钮
   HEO_SOCIAL_CARD_TITLE_1: 'Notion 交流频道',
   HEO_SOCIAL_CARD_TITLE_2: '加入社群讨论分享',
   HEO_SOCIAL_CARD_TITLE_3: '点击加入社群',
@@ -157,7 +157,6 @@ const CONFIG = {
   HEO_SITE_VISIT_TITLE: '访问量:',
   HEO_SITE_VISITOR_TITLE: '访客数:',
 
-  // *****  以下配置无效，只是预留开发 ****
   // 菜单配置
   HEO_MENU_INDEX: true, // 显示首页
   HEO_MENU_CATEGORY: true, // 显示分类
