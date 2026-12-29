@@ -29,9 +29,9 @@ const CONFIG = {
 
   // 首页顶部通知条滚动内容，如不需要可以留空 []
   HEO_NOTICE_BAR: [
-    { title: '欢迎来到我的博客', url: '/' },
-    { title: '联系我', url: '#contact' },
-    { title: 'NotionNext 使用指南', url: 'https://notionnext.tangly1024.com/user-guide/start-here' }
+    { title: '欢迎来到我的博客', url: 'https://www.uonlra.blog/' },
+    { title: '尝试联系我', url: 'ciencatsanye@gmail.com' },
+    { title: '这里是nition相关文档', url: 'https://docs.tangly1024.com' }
   ],
   HEO_NOTICE_BAR_INTERVAL: 3000, // 多条通知的切换间隔，单位毫秒；非正数或无效值回退为 3000
 

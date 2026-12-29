@@ -192,16 +192,26 @@ const Style = () => {
         transform: translateY(-150%);
       }
       #theme-heo .heo-skip:focus { transform: none; }
-      #theme-heo .heo-header {
+      #theme-heo .heo-header-slot {
         position: sticky;
-        z-index: 35;
         top: 0;
+        z-index: 35;
+        flex: none;
+        min-height: var(--heo-nav-height, 4rem);
+        margin-bottom: 1rem;
+      }
+      #theme-heo .heo-header {
+        position: relative;
         background: var(--heo-surface);
-        border-bottom: 1px solid var(--heo-line);
-        margin-bottom: var(--heo-gap);
+        transition: box-shadow .2s;
+      }
+      #theme-heo .heo-header[data-scroll] {
+        position: fixed;
+        inset: 0 0 auto;
+        box-shadow: 0 1px 0 var(--heo-line), 0 3px 12px #1d245408;
       }
       #theme-heo .heo-nav {
-        min-height: 4.3rem;
+        min-height: 4rem;
         display: flex;
         align-items: center;
         justify-content: space-between;
@@ -210,19 +220,45 @@ const Style = () => {
       #theme-heo .heo-logo {
         display: inline-flex;
         align-items: center;
-        gap: .65rem;
+        gap: .9rem;
         min-width: 0;
-        font-size: 1.18rem;
-        font-weight: 800;
-        letter-spacing: -.025em;
+        font-size: 1.125rem;
+        font-weight: 700;
+        letter-spacing: -.012em;
       }
       #theme-heo .heo-menu, #theme-heo .heo-tools {
         display: flex;
         align-items: center;
         gap: .4rem;
       }
-      #theme-heo .heo-tools { flex-shrink: 0; }
-      #theme-heo .heo-menu { flex-wrap: wrap; justify-content: center; }
+      #theme-heo .heo-tools { flex-shrink: 0; gap: 0; }
+      #theme-heo .heo-menu {
+        flex-wrap: wrap;
+        justify-content: center;
+        transition: transform .35s, opacity .25s;
+      }
+      #theme-heo .heo-signature {
+        position: absolute;
+        inset-inline: 0;
+        top: 50%;
+        text-align: center;
+        font-weight: 600;
+        opacity: 0;
+        visibility: hidden;
+        transform: translateY(25%);
+        transition: transform .35s, opacity .25s, visibility .35s;
+      }
+      #theme-heo [data-scroll='down'] [data-signature]:not(:focus-within) .heo-menu {
+        transform: translateY(-1rem);
+        opacity: 0;
+        pointer-events: none;
+      }
+      #theme-heo [data-scroll='down'] [data-signature]:not(:focus-within) .heo-signature {
+        transform: translateY(-50%);
+        visibility: visible;
+        opacity: 1;
+      }
+      #theme-heo #nav-bar-swipe:focus-within .heo-menu { transition: none; }
       #theme-heo .heo-menu-item {
         display: inline-flex;
         justify-content: center;
@@ -242,16 +278,44 @@ const Style = () => {
         border-radius: 50%;
       }
       #theme-heo .heo-tool[hidden] { display: none; }
-      @media (min-width: 1140px) {
-        #theme-heo .heo-back {
-          position: fixed;
-          right: 1rem;
-          bottom: 2rem;
-          color: var(--heo-ink-accent);
-          background: var(--heo-surface);
-          border: 1px solid var(--heo-line);
-          box-shadow: 0 4px 12px #1518491f;
+      #theme-heo .heo-percentage {
+        display: grid;
+        place-items: center;
+        width: 1.5rem;
+        height: 1.5rem;
+        border-radius: 50%;
+        font-size: .75rem;
+        font-variant-numeric: tabular-nums;
+        color: #fff;
+        background: #080810;
+      }
+      #theme-heo .heo-back:is(:hover,:focus-visible) .heo-percentage,
+      #theme-heo .heo-back:not(:hover,:focus-visible) .heo-percentage + i { display: none; }
+      #theme-heo .heo-mode-thumb { width: 1.25rem; height: 1.25rem; }
+      @media (min-width: 720px) {
+        #theme-heo .heo-mode {
+          display: flex;
+          width: 4rem;
+          height: 2rem;
+          padding: .25rem;
+          margin-inline: .25rem;
+          border-radius: 1rem;
+          border: 1px solid var(--heo-color-primary);
+          background: var(--heo-subtle);
         }
+        #theme-heo .heo-mode-thumb {
+          display: grid;
+          place-items: center;
+          width: 1.375rem;
+          height: 1.375rem;
+          border-radius: 50%;
+          color: var(--heo-color-text);
+          background: var(--heo-surface);
+          box-shadow: 0 1px 4px #22274420;
+          transition: transform .25s;
+        }
+        #theme-heo .heo-mode-thumb svg { width: 1rem; }
+        #theme-heo .heo-mode[aria-pressed='true'] .heo-mode-thumb { transform: translateX(2rem); }
       }
       #theme-heo :is(.heo-tool,.heo-menu-item) {
         transition: color .2s, background .2s;
@@ -272,6 +336,61 @@ const Style = () => {
         transform: scaleX(0);
         background: linear-gradient(90deg, var(--heo-color-primary), var(--heo-color-primary-hover));
         pointer-events: none;
+      }
+      #theme-heo .heo-notice {
+        display: flex;
+        align-items: center;
+        height: 3rem;
+        margin-bottom: 1rem;
+        background: var(--heo-surface);
+        border: 1px solid var(--heo-color-primary);
+        border-radius: .75rem;
+        font-weight: 500;
+      }
+      #theme-heo .heo-notice-label,
+      #theme-heo .heo-notice-next {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        height: 100%;
+        flex: 0 0 4rem;
+        border-radius: .75rem;
+      }
+      #theme-heo .heo-notice-label { position: relative; }
+      #theme-heo .heo-notice-label i {
+        position: absolute;
+        right: .15rem;
+        font-size: .625rem;
+      }
+      #theme-heo .heo-notice-label:not(:hover,:focus-visible) .fa-pause { opacity: 0; }
+      #theme-heo .heo-notice :is(a,button):hover { color: var(--heo-ink-accent); }
+      #theme-heo .heo-notice-window {
+        position: relative;
+        flex: 1;
+        min-width: 0;
+        height: 100%;
+        overflow: hidden;
+      }
+      #theme-heo .heo-notice-item {
+        position: absolute;
+        inset: 0;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        width: 100%;
+        padding: 0 .375rem;
+        outline-offset: -3px;
+      }
+      #theme-heo .heo-notice-item[aria-hidden='true'] { pointer-events: none; }
+      #theme-heo .heo-notice-enter { animation: heo-notice-in .5s ease both; }
+      #theme-heo .heo-notice-leave { animation: heo-notice-out .5s ease both; }
+      @keyframes heo-notice-in {
+        from { transform: translateY(100%); }
+        to { transform: translateY(0); }
+      }
+      @keyframes heo-notice-out {
+        from { transform: translateY(0); }
+        to { transform: translateY(-100%); }
       }
       #theme-heo .heo-page-title {
         margin: .5rem 0 1.35rem;
@@ -296,6 +415,8 @@ const Style = () => {
       #theme-heo .heo-topics i, #theme-heo .heo-topics span { color: var(--heo-ink-accent); }
       #theme-heo .heo-topics span { font-size: .85rem; }
       @media (min-width: 960px) {
+        #theme-heo .heo-logo { max-width: 26%; }
+        #theme-heo .heo-tools { min-width: 12.5rem; justify-content: flex-end; }
         #theme-heo .heo-menu-toggle { display: none; }
       }
       @media (max-width: 719px) {
@@ -304,8 +425,15 @@ const Style = () => {
         #theme-heo .heo-nav { min-height: 3.75rem; gap: .25rem; }
         #theme-heo .heo-logo { font-size: 1rem; gap: .45rem; }
         #theme-heo .heo-logo img { width: 1.7rem; height: 1.7rem; }
-        #theme-heo .heo-tools { gap: 0; }
+        #theme-heo .heo-header-slot { min-height: var(--heo-nav-height, 3.75rem); }
+        #theme-heo .heo-notice { font-size: .875rem; }
+        #theme-heo .heo-notice-label, #theme-heo .heo-notice-next { flex-basis: 3.5rem; }
         #theme-heo .heo-tool { width: 2.35rem; }
+      }
+      @media (max-width: 383px) {
+        #theme-heo .heo-nav { width: calc(100% - 1rem); }
+        #theme-heo .heo-logo { font-size: .875rem; }
+        #theme-heo .heo-logo img { display: none; }
       }
       @media (prefers-reduced-motion: reduce) {
         #theme-heo *, #theme-heo *::before, #theme-heo *::after {

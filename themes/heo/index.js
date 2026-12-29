@@ -91,8 +91,8 @@ function PageFrame({ children, slotTop, className, ...props }) {
       <Header {...props} />
       {home && (
         <>
-          <Hero {...props} />
           <NoticeBar />
+          <Hero {...props} />
         </>
       )}
       {!fullWidth && post && <PostHeader {...props} locale={locale} />}

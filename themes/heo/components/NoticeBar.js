@@ -43,30 +43,31 @@ export function NoticeBar() {
   )
   if (!notices.length) return null
 
+  const toggleLabel = paused ? '继续轮播通知' : '暂停轮播通知'
   return (
-    <div className='heo-shell'>
-      <div className='flex items-center min-w-0 gap-2 px-2 -mt-1 mb-3 text-sm text-[var(--heo-muted)]'>
-        <span className='font-medium shrink-0 text-[var(--heo-ink-accent)]'>
-          <i className='fas fa-bullhorn mr-2' aria-hidden='true' />
+    <div
+      role='region'
+      aria-label={locale.COMMON.NOW}
+      className='heo-shell heo-notice'
+    >
+      {notices.length > 1 ? (
+        <button
+          type='button'
+          onClick={() => setPaused(value => !value)}
+          aria-label={toggleLabel}
+          title={toggleLabel}
+          className='heo-notice-label'
+        >
           {locale.COMMON.NOW}
-        </span>
-        <div className='min-w-0 flex-1 h-9'>
-          <Swipe items={notices} interval={interval} paused={paused} />
-        </div>
-        {notices.length > 1 && (
-          <button
-            type='button'
-            onClick={() => setPaused(value => !value)}
-            aria-label={paused ? '继续轮播通知' : '暂停轮播通知'}
-            className='shrink-0 h-9 w-9 rounded-full hover:bg-[var(--heo-subtle)]'
-          >
-            <i
-              className={paused ? 'fas fa-play' : 'fas fa-pause'}
-              aria-hidden='true'
-            />
-          </button>
-        )}
-      </div>
+          <i
+            className={paused ? 'fas fa-play' : 'fas fa-pause'}
+            aria-hidden='true'
+          />
+        </button>
+      ) : (
+        <span className='heo-notice-label'>{locale.COMMON.NOW}</span>
+      )}
+      <Swipe items={notices} interval={interval} paused={paused} />
     </div>
   )
 }

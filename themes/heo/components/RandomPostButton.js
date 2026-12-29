@@ -37,7 +37,10 @@ export default function RandomPostButton({
       className={className || 'heo-tool'}
       onClick={handleClick}
     >
-      <i className='fa-solid fa-shuffle' aria-hidden='true' />
+      <i
+        className={children ? 'fa-solid fa-shuffle' : 'fa-solid fa-podcast'}
+        aria-hidden='true'
+      />
       {children}
     </button>
   )

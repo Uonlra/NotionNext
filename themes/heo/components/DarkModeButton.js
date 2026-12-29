@@ -14,10 +14,10 @@ export default function DarkModeButton({ cRef, className = '' }) {
       aria-label={label}
       aria-pressed={isDarkMode}
       onClick={() => toggleDarkMode()}
-      className={`heo-tool ${className}`}
+      className={`heo-tool heo-mode ${className}`}
     >
-      <span aria-hidden='true' className='w-5 h-5'>
-        {isDarkMode ? <Sun /> : <Moon />}
+      <span aria-hidden='true' className='heo-mode-thumb'>
+        {isDarkMode ? <Moon /> : <Sun />}
       </span>
     </button>
   )

@@ -8,10 +8,10 @@ export default function Logo({ siteInfo }) {
       {siteInfo?.icon && (
         <LazyImage
           src={siteInfo.icon}
-          width={32}
-          height={32}
+          width={24}
+          height={24}
           alt={siteConfig('AUTHOR')}
-          className='shrink-0 rounded-full object-cover'
+          className='shrink-0 object-contain'
         />
       )}
       <span id='logo-text' className='truncate'>
